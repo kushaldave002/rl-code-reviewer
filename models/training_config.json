@@ -1,0 +1,16 @@
+{
+  "total_episodes": 200,
+  "rollout_steps": 512,
+  "log_interval": 100,
+  "save_interval": 1000,
+  "model_save_dir": "models/",
+  "data_path": "data/preference_pairs.json",
+  "reward_model_path": null,
+  "device": "cpu",
+  "use_mock_encoder": true,
+  "use_mock_generator": true,
+  "use_mock_reward": true,
+  "ppo_lr": 0.0003,
+  "ppo_clip": 0.2,
+  "entropy_coef": 0.01
+}

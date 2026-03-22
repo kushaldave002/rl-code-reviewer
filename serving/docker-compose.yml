@@ -1,0 +1,45 @@
+version: "3.8"
+
+services:
+  api:
+    build:
+      context: ..
+      dockerfile: serving/Dockerfile
+    image: rl-code-reviewer:latest
+    container_name: rl-code-reviewer-api
+    ports:
+      - "8000:8000"
+    volumes:
+      # Mount models directory from host
+      - ../models:/app/models:ro
+      # Optional: mount cache for transformers
+      - huggingface-cache:/root/.cache/huggingface
+    environment:
+      # Model configuration
+      - MODEL_PATH=/app/models/final_model.pt
+      # Use mock generator by default (set to false for real Mistral 7B)
+      - USE_MOCK_GENERATOR=true
+      # Set to true to load CodeBERT encoder (slower startup)
+      - LOAD_CODEBERT=false
+      # HuggingFace token (optional, for private models)
+      - HUGGINGFACE_TOKEN=${HUGGINGFACE_TOKEN:-}
+      # Python settings
+      - PYTHONPATH=/app
+      - PYTHONUNBUFFERED=1
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 60s
+    restart: unless-stopped
+    deploy:
+      resources:
+        limits:
+          memory: 4G
+        reservations:
+          memory: 2G
+
+volumes:
+  huggingface-cache:
+    driver: local

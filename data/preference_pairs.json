@@ -1,0 +1,802 @@
+[
+  {
+    "code": "def example_0():\n    return i * 2",
+    "feedback_a": "Mock security_detailed feedback for code snippet",
+    "feedback_b": "Mock logic_brief feedback for code snippet",
+    "preferred": "A",
+    "score_a": 0.1667,
+    "score_b": 0.1667
+  },
+  {
+    "code": "def example_1():\n    return i * 2",
+    "feedback_a": "Mock logic_detailed feedback for code snippet",
+    "feedback_b": "Mock style_brief feedback for code snippet",
+    "preferred": "A",
+    "score_a": 0.1667,
+    "score_b": 0.1667
+  },
+  {
+    "code": "def example_2():\n    return i * 2",
+    "feedback_a": "Mock style_detailed feedback for code snippet",
+    "feedback_b": "Mock performance_brief feedback for code snippet",
+    "preferred": "A",
+    "score_a": 0.1667,
+    "score_b": 0.1667
+  },
+  {
+    "code": "def example_3():\n    return i * 2",
+    "feedback_a": "Mock performance_detailed feedback for code snippet",
+    "feedback_b": "Mock security_brief feedback for code snippet",
+    "preferred": "A",
+    "score_a": 0.1667,
+    "score_b": 0.1667
+  },
+  {
+    "code": "def example_4():\n    return i * 2",
+    "feedback_a": "Mock security_detailed feedback for code snippet",
+    "feedback_b": "Mock style_brief feedback for code snippet",
+    "preferred": "A",
+    "score_a": 0.1667,
+    "score_b": 0.1667
+  },
+  {
+    "code": "def example_5():\n    return i * 2",
+    "feedback_a": "Mock logic_detailed feedback for code snippet",
+    "feedback_b": "Mock performance_brief feedback for code snippet",
+    "preferred": "A",
+    "score_a": 0.1667,
+    "score_b": 0.1667
+  },
+  {
+    "code": "def example_6():\n    return i * 2",
+    "feedback_a": "Mock style_detailed feedback for code snippet",
+    "feedback_b": "Mock security_brief feedback for code snippet",
+    "preferred": "A",
+    "score_a": 0.1667,
+    "score_b": 0.1667
+  },
+  {
+    "code": "def example_7():\n    return i * 2",
+    "feedback_a": "Mock performance_detailed feedback for code snippet",
+    "feedback_b": "Mock logic_brief feedback for code snippet",
+    "preferred": "A",
+    "score_a": 0.1667,
+    "score_b": 0.1667
+  },
+  {
+    "code": "def example_8():\n    return i * 2",
+    "feedback_a": "Mock security_detailed feedback for code snippet",
+    "feedback_b": "Mock performance_brief feedback for code snippet",
+    "preferred": "A",
+    "score_a": 0.1667,
+    "score_b": 0.1667
+  },
+  {
+    "code": "def example_9():\n    return i * 2",
+    "feedback_a": "Mock logic_detailed feedback for code snippet",
+    "feedback_b": "Mock security_brief feedback for code snippet",
+    "preferred": "A",
+    "score_a": 0.1667,
+    "score_b": 0.1667
+  },
+  {
+    "code": "def example_10():\n    return i * 2",
+    "feedback_a": "Mock style_detailed feedback for code snippet",
+    "feedback_b": "Mock logic_brief feedback for code snippet",
+    "preferred": "A",
+    "score_a": 0.1667,
+    "score_b": 0.1667
+  },
+  {
+    "code": "def example_11():\n    return i * 2",
+    "feedback_a": "Mock performance_detailed feedback for code snippet",
+    "feedback_b": "Mock style_brief feedback for code snippet",
+    "preferred": "A",
+    "score_a": 0.1667,
+    "score_b": 0.1667
+  },
+  {
+    "code": "def example_12():\n    return i * 2",
+    "feedback_a": "Mock security_detailed feedback for code snippet",
+    "feedback_b": "Mock logic_brief feedback for code snippet",
+    "preferred": "A",
+    "score_a": 0.1667,
+    "score_b": 0.1667
+  },
+  {
+    "code": "def example_13():\n    return i * 2",
+    "feedback_a": "Mock logic_detailed feedback for code snippet",
+    "feedback_b": "Mock style_brief feedback for code snippet",
+    "preferred": "A",
+    "score_a": 0.1667,
+    "score_b": 0.1667
+  },
+  {
+    "code": "def example_14():\n    return i * 2",
+    "feedback_a": "Mock style_detailed feedback for code snippet",
+    "feedback_b": "Mock performance_brief feedback for code snippet",
+    "preferred": "A",
+    "score_a": 0.1667,
+    "score_b": 0.1667
+  },
+  {
+    "code": "def example_15():\n    return i * 2",
+    "feedback_a": "Mock performance_detailed feedback for code snippet",
+    "feedback_b": "Mock security_brief feedback for code snippet",
+    "preferred": "A",
+    "score_a": 0.1667,
+    "score_b": 0.1667
+  },
+  {
+    "code": "def example_16():\n    return i * 2",
+    "feedback_a": "Mock security_detailed feedback for code snippet",
+    "feedback_b": "Mock style_brief feedback for code snippet",
+    "preferred": "A",
+    "score_a": 0.1667,
+    "score_b": 0.1667
+  },
+  {
+    "code": "def example_17():\n    return i * 2",
+    "feedback_a": "Mock logic_detailed feedback for code snippet",
+    "feedback_b": "Mock performance_brief feedback for code snippet",
+    "preferred": "A",
+    "score_a": 0.1667,
+    "score_b": 0.1667
+  },
+  {
+    "code": "def example_18():\n    return i * 2",
+    "feedback_a": "Mock style_detailed feedback for code snippet",
+    "feedback_b": "Mock security_brief feedback for code snippet",
+    "preferred": "A",
+    "score_a": 0.1667,
+    "score_b": 0.1667
+  },
+  {
+    "code": "def example_19():\n    return i * 2",
+    "feedback_a": "Mock performance_detailed feedback for code snippet",
+    "feedback_b": "Mock logic_brief feedback for code snippet",
+    "preferred": "A",
+    "score_a": 0.1667,
+    "score_b": 0.1667
+  },
+  {
+    "code": "def example_20():\n    return i * 2",
+    "feedback_a": "Mock security_detailed feedback for code snippet",
+    "feedback_b": "Mock performance_brief feedback for code snippet",
+    "preferred": "A",
+    "score_a": 0.1667,
+    "score_b": 0.1667
+  },
+  {
+    "code": "def example_21():\n    return i * 2",
+    "feedback_a": "Mock logic_detailed feedback for code snippet",
+    "feedback_b": "Mock security_brief feedback for code snippet",
+    "preferred": "A",
+    "score_a": 0.1667,
+    "score_b": 0.1667
+  },
+  {
+    "code": "def example_22():\n    return i * 2",
+    "feedback_a": "Mock style_detailed feedback for code snippet",
+    "feedback_b": "Mock logic_brief feedback for code snippet",
+    "preferred": "A",
+    "score_a": 0.1667,
+    "score_b": 0.1667
+  },
+  {
+    "code": "def example_23():\n    return i * 2",
+    "feedback_a": "Mock performance_detailed feedback for code snippet",
+    "feedback_b": "Mock style_brief feedback for code snippet",
+    "preferred": "A",
+    "score_a": 0.1667,
+    "score_b": 0.1667
+  },
+  {
+    "code": "def example_24():\n    return i * 2",
+    "feedback_a": "Mock security_detailed feedback for code snippet",
+    "feedback_b": "Mock logic_brief feedback for code snippet",
+    "preferred": "A",
+    "score_a": 0.1667,
+    "score_b": 0.1667
+  },
+  {
+    "code": "def example_25():\n    return i * 2",
+    "feedback_a": "Mock logic_detailed feedback for code snippet",
+    "feedback_b": "Mock style_brief feedback for code snippet",
+    "preferred": "A",
+    "score_a": 0.1667,
+    "score_b": 0.1667
+  },
+  {
+    "code": "def example_26():\n    return i * 2",
+    "feedback_a": "Mock style_detailed feedback for code snippet",
+    "feedback_b": "Mock performance_brief feedback for code snippet",
+    "preferred": "A",
+    "score_a": 0.1667,
+    "score_b": 0.1667
+  },
+  {
+    "code": "def example_27():\n    return i * 2",
+    "feedback_a": "Mock performance_detailed feedback for code snippet",
+    "feedback_b": "Mock security_brief feedback for code snippet",
+    "preferred": "A",
+    "score_a": 0.1667,
+    "score_b": 0.1667
+  },
+  {
+    "code": "def example_28():\n    return i * 2",
+    "feedback_a": "Mock security_detailed feedback for code snippet",
+    "feedback_b": "Mock style_brief feedback for code snippet",
+    "preferred": "A",
+    "score_a": 0.1667,
+    "score_b": 0.1667
+  },
+  {
+    "code": "def example_29():\n    return i * 2",
+    "feedback_a": "Mock logic_detailed feedback for code snippet",
+    "feedback_b": "Mock performance_brief feedback for code snippet",
+    "preferred": "A",
+    "score_a": 0.1667,
+    "score_b": 0.1667
+  },
+  {
+    "code": "def example_30():\n    return i * 2",
+    "feedback_a": "Mock style_detailed feedback for code snippet",
+    "feedback_b": "Mock security_brief feedback for code snippet",
+    "preferred": "A",
+    "score_a": 0.1667,
+    "score_b": 0.1667
+  },
+  {
+    "code": "def example_31():\n    return i * 2",
+    "feedback_a": "Mock performance_detailed feedback for code snippet",
+    "feedback_b": "Mock logic_brief feedback for code snippet",
+    "preferred": "A",
+    "score_a": 0.1667,
+    "score_b": 0.1667
+  },
+  {
+    "code": "def example_32():\n    return i * 2",
+    "feedback_a": "Mock security_detailed feedback for code snippet",
+    "feedback_b": "Mock performance_brief feedback for code snippet",
+    "preferred": "A",
+    "score_a": 0.1667,
+    "score_b": 0.1667
+  },
+  {
+    "code": "def example_33():\n    return i * 2",
+    "feedback_a": "Mock logic_detailed feedback for code snippet",
+    "feedback_b": "Mock security_brief feedback for code snippet",
+    "preferred": "A",
+    "score_a": 0.1667,
+    "score_b": 0.1667
+  },
+  {
+    "code": "def example_34():\n    return i * 2",
+    "feedback_a": "Mock style_detailed feedback for code snippet",
+    "feedback_b": "Mock logic_brief feedback for code snippet",
+    "preferred": "A",
+    "score_a": 0.1667,
+    "score_b": 0.1667
+  },
+  {
+    "code": "def example_35():\n    return i * 2",
+    "feedback_a": "Mock performance_detailed feedback for code snippet",
+    "feedback_b": "Mock style_brief feedback for code snippet",
+    "preferred": "A",
+    "score_a": 0.1667,
+    "score_b": 0.1667
+  },
+  {
+    "code": "def example_36():\n    return i * 2",
+    "feedback_a": "Mock security_detailed feedback for code snippet",
+    "feedback_b": "Mock logic_brief feedback for code snippet",
+    "preferred": "A",
+    "score_a": 0.1667,
+    "score_b": 0.1667
+  },
+  {
+    "code": "def example_37():\n    return i * 2",
+    "feedback_a": "Mock logic_detailed feedback for code snippet",
+    "feedback_b": "Mock style_brief feedback for code snippet",
+    "preferred": "A",
+    "score_a": 0.1667,
+    "score_b": 0.1667
+  },
+  {
+    "code": "def example_38():\n    return i * 2",
+    "feedback_a": "Mock style_detailed feedback for code snippet",
+    "feedback_b": "Mock performance_brief feedback for code snippet",
+    "preferred": "A",
+    "score_a": 0.1667,
+    "score_b": 0.1667
+  },
+  {
+    "code": "def example_39():\n    return i * 2",
+    "feedback_a": "Mock performance_detailed feedback for code snippet",
+    "feedback_b": "Mock security_brief feedback for code snippet",
+    "preferred": "A",
+    "score_a": 0.1667,
+    "score_b": 0.1667
+  },
+  {
+    "code": "def example_40():\n    return i * 2",
+    "feedback_a": "Mock security_detailed feedback for code snippet",
+    "feedback_b": "Mock style_brief feedback for code snippet",
+    "preferred": "A",
+    "score_a": 0.1667,
+    "score_b": 0.1667
+  },
+  {
+    "code": "def example_41():\n    return i * 2",
+    "feedback_a": "Mock logic_detailed feedback for code snippet",
+    "feedback_b": "Mock performance_brief feedback for code snippet",
+    "preferred": "A",
+    "score_a": 0.1667,
+    "score_b": 0.1667
+  },
+  {
+    "code": "def example_42():\n    return i * 2",
+    "feedback_a": "Mock style_detailed feedback for code snippet",
+    "feedback_b": "Mock security_brief feedback for code snippet",
+    "preferred": "A",
+    "score_a": 0.1667,
+    "score_b": 0.1667
+  },
+  {
+    "code": "def example_43():\n    return i * 2",
+    "feedback_a": "Mock performance_detailed feedback for code snippet",
+    "feedback_b": "Mock logic_brief feedback for code snippet",
+    "preferred": "A",
+    "score_a": 0.1667,
+    "score_b": 0.1667
+  },
+  {
+    "code": "def example_44():\n    return i * 2",
+    "feedback_a": "Mock security_detailed feedback for code snippet",
+    "feedback_b": "Mock performance_brief feedback for code snippet",
+    "preferred": "A",
+    "score_a": 0.1667,
+    "score_b": 0.1667
+  },
+  {
+    "code": "def example_45():\n    return i * 2",
+    "feedback_a": "Mock logic_detailed feedback for code snippet",
+    "feedback_b": "Mock security_brief feedback for code snippet",
+    "preferred": "A",
+    "score_a": 0.1667,
+    "score_b": 0.1667
+  },
+  {
+    "code": "def example_46():\n    return i * 2",
+    "feedback_a": "Mock style_detailed feedback for code snippet",
+    "feedback_b": "Mock logic_brief feedback for code snippet",
+    "preferred": "A",
+    "score_a": 0.1667,
+    "score_b": 0.1667
+  },
+  {
+    "code": "def example_47():\n    return i * 2",
+    "feedback_a": "Mock performance_detailed feedback for code snippet",
+    "feedback_b": "Mock style_brief feedback for code snippet",
+    "preferred": "A",
+    "score_a": 0.1667,
+    "score_b": 0.1667
+  },
+  {
+    "code": "def example_48():\n    return i * 2",
+    "feedback_a": "Mock security_detailed feedback for code snippet",
+    "feedback_b": "Mock logic_brief feedback for code snippet",
+    "preferred": "A",
+    "score_a": 0.1667,
+    "score_b": 0.1667
+  },
+  {
+    "code": "def example_49():\n    return i * 2",
+    "feedback_a": "Mock logic_detailed feedback for code snippet",
+    "feedback_b": "Mock style_brief feedback for code snippet",
+    "preferred": "A",
+    "score_a": 0.1667,
+    "score_b": 0.1667
+  },
+  {
+    "code": "def example_50():\n    return i * 2",
+    "feedback_a": "Mock style_detailed feedback for code snippet",
+    "feedback_b": "Mock performance_brief feedback for code snippet",
+    "preferred": "A",
+    "score_a": 0.1667,
+    "score_b": 0.1667
+  },
+  {
+    "code": "def example_51():\n    return i * 2",
+    "feedback_a": "Mock performance_detailed feedback for code snippet",
+    "feedback_b": "Mock security_brief feedback for code snippet",
+    "preferred": "A",
+    "score_a": 0.1667,
+    "score_b": 0.1667
+  },
+  {
+    "code": "def example_52():\n    return i * 2",
+    "feedback_a": "Mock security_detailed feedback for code snippet",
+    "feedback_b": "Mock style_brief feedback for code snippet",
+    "preferred": "A",
+    "score_a": 0.1667,
+    "score_b": 0.1667
+  },
+  {
+    "code": "def example_53():\n    return i * 2",
+    "feedback_a": "Mock logic_detailed feedback for code snippet",
+    "feedback_b": "Mock performance_brief feedback for code snippet",
+    "preferred": "A",
+    "score_a": 0.1667,
+    "score_b": 0.1667
+  },
+  {
+    "code": "def example_54():\n    return i * 2",
+    "feedback_a": "Mock style_detailed feedback for code snippet",
+    "feedback_b": "Mock security_brief feedback for code snippet",
+    "preferred": "A",
+    "score_a": 0.1667,
+    "score_b": 0.1667
+  },
+  {
+    "code": "def example_55():\n    return i * 2",
+    "feedback_a": "Mock performance_detailed feedback for code snippet",
+    "feedback_b": "Mock logic_brief feedback for code snippet",
+    "preferred": "A",
+    "score_a": 0.1667,
+    "score_b": 0.1667
+  },
+  {
+    "code": "def example_56():\n    return i * 2",
+    "feedback_a": "Mock security_detailed feedback for code snippet",
+    "feedback_b": "Mock performance_brief feedback for code snippet",
+    "preferred": "A",
+    "score_a": 0.1667,
+    "score_b": 0.1667
+  },
+  {
+    "code": "def example_57():\n    return i * 2",
+    "feedback_a": "Mock logic_detailed feedback for code snippet",
+    "feedback_b": "Mock security_brief feedback for code snippet",
+    "preferred": "A",
+    "score_a": 0.1667,
+    "score_b": 0.1667
+  },
+  {
+    "code": "def example_58():\n    return i * 2",
+    "feedback_a": "Mock style_detailed feedback for code snippet",
+    "feedback_b": "Mock logic_brief feedback for code snippet",
+    "preferred": "A",
+    "score_a": 0.1667,
+    "score_b": 0.1667
+  },
+  {
+    "code": "def example_59():\n    return i * 2",
+    "feedback_a": "Mock performance_detailed feedback for code snippet",
+    "feedback_b": "Mock style_brief feedback for code snippet",
+    "preferred": "A",
+    "score_a": 0.1667,
+    "score_b": 0.1667
+  },
+  {
+    "code": "def example_60():\n    return i * 2",
+    "feedback_a": "Mock security_detailed feedback for code snippet",
+    "feedback_b": "Mock logic_brief feedback for code snippet",
+    "preferred": "A",
+    "score_a": 0.1667,
+    "score_b": 0.1667
+  },
+  {
+    "code": "def example_61():\n    return i * 2",
+    "feedback_a": "Mock logic_detailed feedback for code snippet",
+    "feedback_b": "Mock style_brief feedback for code snippet",
+    "preferred": "A",
+    "score_a": 0.1667,
+    "score_b": 0.1667
+  },
+  {
+    "code": "def example_62():\n    return i * 2",
+    "feedback_a": "Mock style_detailed feedback for code snippet",
+    "feedback_b": "Mock performance_brief feedback for code snippet",
+    "preferred": "A",
+    "score_a": 0.1667,
+    "score_b": 0.1667
+  },
+  {
+    "code": "def example_63():\n    return i * 2",
+    "feedback_a": "Mock performance_detailed feedback for code snippet",
+    "feedback_b": "Mock security_brief feedback for code snippet",
+    "preferred": "A",
+    "score_a": 0.1667,
+    "score_b": 0.1667
+  },
+  {
+    "code": "def example_64():\n    return i * 2",
+    "feedback_a": "Mock security_detailed feedback for code snippet",
+    "feedback_b": "Mock style_brief feedback for code snippet",
+    "preferred": "A",
+    "score_a": 0.1667,
+    "score_b": 0.1667
+  },
+  {
+    "code": "def example_65():\n    return i * 2",
+    "feedback_a": "Mock logic_detailed feedback for code snippet",
+    "feedback_b": "Mock performance_brief feedback for code snippet",
+    "preferred": "A",
+    "score_a": 0.1667,
+    "score_b": 0.1667
+  },
+  {
+    "code": "def example_66():\n    return i * 2",
+    "feedback_a": "Mock style_detailed feedback for code snippet",
+    "feedback_b": "Mock security_brief feedback for code snippet",
+    "preferred": "A",
+    "score_a": 0.1667,
+    "score_b": 0.1667
+  },
+  {
+    "code": "def example_67():\n    return i * 2",
+    "feedback_a": "Mock performance_detailed feedback for code snippet",
+    "feedback_b": "Mock logic_brief feedback for code snippet",
+    "preferred": "A",
+    "score_a": 0.1667,
+    "score_b": 0.1667
+  },
+  {
+    "code": "def example_68():\n    return i * 2",
+    "feedback_a": "Mock security_detailed feedback for code snippet",
+    "feedback_b": "Mock performance_brief feedback for code snippet",
+    "preferred": "A",
+    "score_a": 0.1667,
+    "score_b": 0.1667
+  },
+  {
+    "code": "def example_69():\n    return i * 2",
+    "feedback_a": "Mock logic_detailed feedback for code snippet",
+    "feedback_b": "Mock security_brief feedback for code snippet",
+    "preferred": "A",
+    "score_a": 0.1667,
+    "score_b": 0.1667
+  },
+  {
+    "code": "def example_70():\n    return i * 2",
+    "feedback_a": "Mock style_detailed feedback for code snippet",
+    "feedback_b": "Mock logic_brief feedback for code snippet",
+    "preferred": "A",
+    "score_a": 0.1667,
+    "score_b": 0.1667
+  },
+  {
+    "code": "def example_71():\n    return i * 2",
+    "feedback_a": "Mock performance_detailed feedback for code snippet",
+    "feedback_b": "Mock style_brief feedback for code snippet",
+    "preferred": "A",
+    "score_a": 0.1667,
+    "score_b": 0.1667
+  },
+  {
+    "code": "def example_72():\n    return i * 2",
+    "feedback_a": "Mock security_detailed feedback for code snippet",
+    "feedback_b": "Mock logic_brief feedback for code snippet",
+    "preferred": "A",
+    "score_a": 0.1667,
+    "score_b": 0.1667
+  },
+  {
+    "code": "def example_73():\n    return i * 2",
+    "feedback_a": "Mock logic_detailed feedback for code snippet",
+    "feedback_b": "Mock style_brief feedback for code snippet",
+    "preferred": "A",
+    "score_a": 0.1667,
+    "score_b": 0.1667
+  },
+  {
+    "code": "def example_74():\n    return i * 2",
+    "feedback_a": "Mock style_detailed feedback for code snippet",
+    "feedback_b": "Mock performance_brief feedback for code snippet",
+    "preferred": "A",
+    "score_a": 0.1667,
+    "score_b": 0.1667
+  },
+  {
+    "code": "def example_75():\n    return i * 2",
+    "feedback_a": "Mock performance_detailed feedback for code snippet",
+    "feedback_b": "Mock security_brief feedback for code snippet",
+    "preferred": "A",
+    "score_a": 0.1667,
+    "score_b": 0.1667
+  },
+  {
+    "code": "def example_76():\n    return i * 2",
+    "feedback_a": "Mock security_detailed feedback for code snippet",
+    "feedback_b": "Mock style_brief feedback for code snippet",
+    "preferred": "A",
+    "score_a": 0.1667,
+    "score_b": 0.1667
+  },
+  {
+    "code": "def example_77():\n    return i * 2",
+    "feedback_a": "Mock logic_detailed feedback for code snippet",
+    "feedback_b": "Mock performance_brief feedback for code snippet",
+    "preferred": "A",
+    "score_a": 0.1667,
+    "score_b": 0.1667
+  },
+  {
+    "code": "def example_78():\n    return i * 2",
+    "feedback_a": "Mock style_detailed feedback for code snippet",
+    "feedback_b": "Mock security_brief feedback for code snippet",
+    "preferred": "A",
+    "score_a": 0.1667,
+    "score_b": 0.1667
+  },
+  {
+    "code": "def example_79():\n    return i * 2",
+    "feedback_a": "Mock performance_detailed feedback for code snippet",
+    "feedback_b": "Mock logic_brief feedback for code snippet",
+    "preferred": "A",
+    "score_a": 0.1667,
+    "score_b": 0.1667
+  },
+  {
+    "code": "def example_80():\n    return i * 2",
+    "feedback_a": "Mock security_detailed feedback for code snippet",
+    "feedback_b": "Mock performance_brief feedback for code snippet",
+    "preferred": "A",
+    "score_a": 0.1667,
+    "score_b": 0.1667
+  },
+  {
+    "code": "def example_81():\n    return i * 2",
+    "feedback_a": "Mock logic_detailed feedback for code snippet",
+    "feedback_b": "Mock security_brief feedback for code snippet",
+    "preferred": "A",
+    "score_a": 0.1667,
+    "score_b": 0.1667
+  },
+  {
+    "code": "def example_82():\n    return i * 2",
+    "feedback_a": "Mock style_detailed feedback for code snippet",
+    "feedback_b": "Mock logic_brief feedback for code snippet",
+    "preferred": "A",
+    "score_a": 0.1667,
+    "score_b": 0.1667
+  },
+  {
+    "code": "def example_83():\n    return i * 2",
+    "feedback_a": "Mock performance_detailed feedback for code snippet",
+    "feedback_b": "Mock style_brief feedback for code snippet",
+    "preferred": "A",
+    "score_a": 0.1667,
+    "score_b": 0.1667
+  },
+  {
+    "code": "def example_84():\n    return i * 2",
+    "feedback_a": "Mock security_detailed feedback for code snippet",
+    "feedback_b": "Mock logic_brief feedback for code snippet",
+    "preferred": "A",
+    "score_a": 0.1667,
+    "score_b": 0.1667
+  },
+  {
+    "code": "def example_85():\n    return i * 2",
+    "feedback_a": "Mock logic_detailed feedback for code snippet",
+    "feedback_b": "Mock style_brief feedback for code snippet",
+    "preferred": "A",
+    "score_a": 0.1667,
+    "score_b": 0.1667
+  },
+  {
+    "code": "def example_86():\n    return i * 2",
+    "feedback_a": "Mock style_detailed feedback for code snippet",
+    "feedback_b": "Mock performance_brief feedback for code snippet",
+    "preferred": "A",
+    "score_a": 0.1667,
+    "score_b": 0.1667
+  },
+  {
+    "code": "def example_87():\n    return i * 2",
+    "feedback_a": "Mock performance_detailed feedback for code snippet",
+    "feedback_b": "Mock security_brief feedback for code snippet",
+    "preferred": "A",
+    "score_a": 0.1667,
+    "score_b": 0.1667
+  },
+  {
+    "code": "def example_88():\n    return i * 2",
+    "feedback_a": "Mock security_detailed feedback for code snippet",
+    "feedback_b": "Mock style_brief feedback for code snippet",
+    "preferred": "A",
+    "score_a": 0.1667,
+    "score_b": 0.1667
+  },
+  {
+    "code": "def example_89():\n    return i * 2",
+    "feedback_a": "Mock logic_detailed feedback for code snippet",
+    "feedback_b": "Mock performance_brief feedback for code snippet",
+    "preferred": "A",
+    "score_a": 0.1667,
+    "score_b": 0.1667
+  },
+  {
+    "code": "def example_90():\n    return i * 2",
+    "feedback_a": "Mock style_detailed feedback for code snippet",
+    "feedback_b": "Mock security_brief feedback for code snippet",
+    "preferred": "A",
+    "score_a": 0.1667,
+    "score_b": 0.1667
+  },
+  {
+    "code": "def example_91():\n    return i * 2",
+    "feedback_a": "Mock performance_detailed feedback for code snippet",
+    "feedback_b": "Mock logic_brief feedback for code snippet",
+    "preferred": "A",
+    "score_a": 0.1667,
+    "score_b": 0.1667
+  },
+  {
+    "code": "def example_92():\n    return i * 2",
+    "feedback_a": "Mock security_detailed feedback for code snippet",
+    "feedback_b": "Mock performance_brief feedback for code snippet",
+    "preferred": "A",
+    "score_a": 0.1667,
+    "score_b": 0.1667
+  },
+  {
+    "code": "def example_93():\n    return i * 2",
+    "feedback_a": "Mock logic_detailed feedback for code snippet",
+    "feedback_b": "Mock security_brief feedback for code snippet",
+    "preferred": "A",
+    "score_a": 0.1667,
+    "score_b": 0.1667
+  },
+  {
+    "code": "def example_94():\n    return i * 2",
+    "feedback_a": "Mock style_detailed feedback for code snippet",
+    "feedback_b": "Mock logic_brief feedback for code snippet",
+    "preferred": "A",
+    "score_a": 0.1667,
+    "score_b": 0.1667
+  },
+  {
+    "code": "def example_95():\n    return i * 2",
+    "feedback_a": "Mock performance_detailed feedback for code snippet",
+    "feedback_b": "Mock style_brief feedback for code snippet",
+    "preferred": "A",
+    "score_a": 0.1667,
+    "score_b": 0.1667
+  },
+  {
+    "code": "def example_96():\n    return i * 2",
+    "feedback_a": "Mock security_detailed feedback for code snippet",
+    "feedback_b": "Mock logic_brief feedback for code snippet",
+    "preferred": "A",
+    "score_a": 0.1667,
+    "score_b": 0.1667
+  },
+  {
+    "code": "def example_97():\n    return i * 2",
+    "feedback_a": "Mock logic_detailed feedback for code snippet",
+    "feedback_b": "Mock style_brief feedback for code snippet",
+    "preferred": "A",
+    "score_a": 0.1667,
+    "score_b": 0.1667
+  },
+  {
+    "code": "def example_98():\n    return i * 2",
+    "feedback_a": "Mock style_detailed feedback for code snippet",
+    "feedback_b": "Mock performance_brief feedback for code snippet",
+    "preferred": "A",
+    "score_a": 0.1667,
+    "score_b": 0.1667
+  },
+  {
+    "code": "def example_99():\n    return i * 2",
+    "feedback_a": "Mock performance_detailed feedback for code snippet",
+    "feedback_b": "Mock security_brief feedback for code snippet",
+    "preferred": "A",
+    "score_a": 0.1667,
+    "score_b": 0.1667
+  }
+]
