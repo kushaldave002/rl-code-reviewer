@@ -1,17 +1,20 @@
+# NOT what's actually deployed -- measured ~0.9GB RSS with CodeBERT loaded
+# (serving/api.py), which OOMs Render's free/Starter tiers (512MB cap; see
+# README Deployment section). Kept as a working blueprint for `plan: standard`
+# (2GB, $25/mo) or higher if you'd rather pay for Render than use Hugging
+# Face Spaces, which is what actually runs this demo (free, 16GB).
 services:
   - type: web
     name: rl-code-reviewer-api
     runtime: docker
     dockerfilePath: ./serving/Dockerfile
     dockerContext: .
-    plan: free
+    plan: standard
     envVars:
       - key: GROQ_API_KEY
         sync: false
       - key: USE_MOCK_GENERATOR
         value: "false"
-      - key: CODEBERT_FP16
-        value: "true"
       - key: CORS_ORIGINS
         value: "https://rl-code-reviewer.vercel.app"
     healthCheckPath: /health

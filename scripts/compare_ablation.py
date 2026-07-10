@@ -52,7 +52,7 @@ def main():
 
     fig, ax = plt.subplots(figsize=(6, 4))
     ax.bar(labels, values, color=colors)
-    ax.set_ylabel("Mean reward (reward-model score)")
+    ax.set_ylabel("Mean reward (fraction correct category)")
     ax.set_title("Ablation: does the policy need the bug-type hint?")
     ax.spines[["top", "right"]].set_visible(False)
     fig.tight_layout()

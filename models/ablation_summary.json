@@ -1,0 +1,7 @@
+{
+  "full_state_mean_reward": 0.89,
+  "content_only_mean_reward": 0.66,
+  "random_baseline_mean_reward": 0.3,
+  "fixed_best_baseline_mean_reward": 0.5,
+  "verdict": "content-only holds up close to full-state -- the policy is reading the code, not a category shortcut"
+}

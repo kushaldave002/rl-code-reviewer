@@ -146,20 +146,19 @@ async function loadResults() {
     if (!res.ok) throw new Error("no results.json yet");
     const r = await res.json();
 
+    const pct = (v) => (typeof v === "number" ? Math.round(v * 100) + "%" : "—");
     const cards = [
-      ["RL policy (held-out)", r.mean_reward],
-      ["Best fixed template", r.fixed_best_baseline_mean_reward],
-      ["Random baseline", r.random_baseline_mean_reward],
-      ["Reward model accuracy", r.reward_model_held_out_accuracy],
+      ["Shipped policy (code embedding only)", pct(r.category_accuracy)],
+      ["Best fixed guess", pct(r.fixed_best_baseline_accuracy)],
+      ["Random", pct(r.random_baseline_accuracy)],
+      ["+ bug-type hint (not shipped)", pct(r.full_state_accuracy)],
     ];
 
     grid.innerHTML = "";
     for (const [label, value] of cards) {
       const card = document.createElement("div");
       card.className = "result-card";
-      card.innerHTML = `<span class="result-label">${label}</span><span class="result-value">${
-        typeof value === "number" ? value.toFixed(3) : "—"
-      }</span>`;
+      card.innerHTML = `<span class="result-label">${label}</span><span class="result-value">${value}</span>`;
       grid.appendChild(card);
     }
   } catch {

@@ -1,0 +1,17 @@
+{
+  "category_accuracy": 0.66,
+  "fixed_best_baseline_accuracy": 0.5,
+  "fixed_best_baseline_action": "security_brief",
+  "random_baseline_accuracy": 0.3,
+  "full_state_accuracy": 0.89,
+  "action_distribution": {
+    "security_brief": 45,
+    "security_detailed": 0,
+    "logic_brief": 0,
+    "logic_detailed": 8,
+    "style_brief": 0,
+    "style_detailed": 11,
+    "performance_brief": 0,
+    "performance_detailed": 36
+  }
+}

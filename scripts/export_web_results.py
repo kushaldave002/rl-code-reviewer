@@ -16,18 +16,23 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 
 def main():
+    # models/ holds the shipped content-only policy (see models/ablation_summary.json
+    # for why: it recovers review category from the CodeBERT embedding alone,
+    # rather than trivially reading a handed-in bug-type flag).
     with open("models/eval_results.json") as f:
         eval_results = json.load(f)
-    with open("models/reward_model_metrics.json") as f:
-        reward_metrics = json.load(f)
+    with open("models/ablation_summary.json") as f:
+        ablation = json.load(f)
 
+    # Under the category-match reward, mean_reward *is* the fraction of
+    # held-out snippets where the policy picked the correct review category
+    # -- that's a more legible framing than "reward" for a demo audience.
     out = {
-        "mean_reward": eval_results["mean_reward"],
-        "std_reward": eval_results["std_reward"],
-        "fixed_best_baseline_mean_reward": eval_results["fixed_best_baseline_mean_reward"],
+        "category_accuracy": eval_results["mean_reward"],
+        "fixed_best_baseline_accuracy": eval_results["fixed_best_baseline_mean_reward"],
         "fixed_best_baseline_action": eval_results["fixed_best_baseline_action"],
-        "random_baseline_mean_reward": eval_results["random_baseline_mean_reward"],
-        "reward_model_held_out_accuracy": reward_metrics["held_out_accuracy"],
+        "random_baseline_accuracy": eval_results["random_baseline_mean_reward"],
+        "full_state_accuracy": ablation["full_state_mean_reward"],
         "action_distribution": eval_results["action_distribution"],
     }
 

@@ -82,11 +82,13 @@ class CodeBERTEncoder:
             from transformers import AutoModel, AutoTokenizer
             import torch
 
-            # fp16 halves CodeBERT's resident memory (~500MB -> ~250MB),
-            # which matters on memory-constrained deploy targets (Render's
-            # free tier is 512MB total). Off by default since it changes
-            # embeddings by float-precision-level amounts; only worth the
-            # tradeoff when memory, not exactness, is the binding constraint.
+            # NOTE: measured empirically, this does NOT reduce resident memory
+            # on CPU -- PyTorch's CPU kernels upcast fp16 internally for most
+            # ops, so this ended up ~1.16GB RSS vs ~0.93GB at fp32 in testing.
+            # Left here (off by default) rather than removed so the finding
+            # is visible in code, not just a commit message. If you need to
+            # actually cut CodeBERT's footprint, a distilled/smaller encoder
+            # or GPU inference are the real levers, not dtype on CPU.
             use_fp16 = os.getenv("CODEBERT_FP16", "false").lower() == "true"
             dtype = torch.float16 if use_fp16 else torch.float32
 

@@ -29,11 +29,12 @@ code  ──▶  CodeBERT embedding  ──▶  PPO policy  ──▶  one of 8 
                                 Groq-hosted LLM  ──▶  review text
 ```
 
-The policy is trained against a **reward model**, not human raters directly. The reward model
-is a small network trained with Bradley-Terry preference loss on real LLM-generated feedback
-for 43 hand-written code snippets, where "the review matching the snippet's actual issue,
-written in detail" is preferred over "an unrelated brief review." That reward model then scores
-whatever the policy's chosen action produces, and PPO optimizes against that score.
+The policy is trained with PPO against a reward of **1.0 if its chosen action's category matches
+the snippet's actual issue, 0.0 otherwise**. That sounds almost too simple to call "reinforcement
+learning" — see [Scope & honesty](#scope--honesty) for why it ended up this way, and what a
+fancier learned reward model actually got us on 43 snippets (short answer: not enough signal to
+train against). The policy has to recover "what's actually wrong with this code" from a 768-dim
+CodeBERT embedding alone; nothing in its input tells it the category directly.
 
 ### The 8 actions
 
@@ -62,31 +63,48 @@ What's real now:
 
 - **43 hand-written code snippets** (`data/curated_snippets.py`), not 150k. Small on purpose —
   this is a demonstration of the mechanism, not a production-scale review tool.
-- **Real reward-model training data**: every snippet × every action (344 total) was sent to
-  Groq's `llama-4-scout-17b-16e-instruct` and the actual response saved
-  (`data/generate_feedback_cache.py`). Preference labels are constructed by category match
-  (detailed review of the *correct* category preferred over a brief review of a *wrong*
-  category), but the text itself is genuine LLM output, not a template string.
-- **A real bug got fixed along the way**: the RL environment's reward function used to call
+- **A real bug got fixed first**: the RL environment's reward function used to call
   `reward_model.score("", feedback)` — a hardcoded empty string for the code, and a fixed
-  placeholder string for the feedback (`agent/train.py`, `env/code_review_env.py` before this
-  pass). Reward depended only on which action was picked, never on the actual code, which means
-  the "adaptive" policy the original README described was structurally impossible to train.
-  Fixed by threading the real snippet + the real cached Groq feedback through to the reward
-  model (see `make_reward_fn` in `agent/train.py`).
-- **An ablation, not just a headline number.** The 16-dim context vector fed to the policy
-  includes a one-hot bug-type flag — if the reward is mostly a function of that flag matching
-  the chosen action's category, a policy can "solve" this task by reading a label, not by
-  understanding code. We trained a second policy with that flag zeroed out
-  (`--mask-bug-type`), so it can only condition on the CodeBERT embedding, and compared it
-  against the full-state version. See [Results](#results) for which one actually shipped.
+  placeholder string for the feedback. Reward depended only on which action was picked, never
+  on the actual code, which means the "adaptive" policy the original README described was
+  structurally impossible to train.
+- **We tried a learned reward model first, and it didn't work — here's exactly why.** Every
+  snippet × action (344 total) was sent to Groq for real feedback text
+  (`data/generate_feedback_cache.py`), and a Bradley-Terry reward model was trained on it
+  (`env/reward_model.py`). Two real bugs surfaced along the way, each caught with a diagnostic
+  script rather than assumed away:
+  1. The first preference-pair construction confounded category with detail-level (every pair
+     was *correct-category-detailed* vs. *wrong-category-brief*), so the model could satisfy
+     every pair by learning "longer text wins" and completely ignoring category — confirmed at
+     0.256 category-selection accuracy, chance level for 4 classes
+     (`scripts/diagnose_reward_model.py`).
+  2. After rebuilding pairs to hold detail level constant, `RewardModelNet` still floored its
+     Bradley-Terry loss near ln(2) — a sigmoid on *each* individual score bounded both scores to
+     [0,1] before a second sigmoid was applied to their *difference* in the loss, capping how
+     large that difference could ever get. Removed the per-score sigmoid.
+  3. Even fixed, the gap between the reward model's oracle (best action per snippet) and its
+     single best fixed action asymptoted around 0.02 — inside the noise band of the reward
+     itself. A policy trained against that signal has nothing worth exploiting and reliably
+     mode-collapsed to a single constant action (confirmed twice, with different collapsed
+     actions each time).
+- **So the shipped policy uses a direct category-match reward instead** — simple, but with real
+  headroom (oracle = 1.0, single-best-guess baseline ≈ 0.28–0.5 depending on eval split). A
+  quick linear probe (`LogisticRegression` on CodeBERT embeddings, 5-fold CV) confirmed
+  category *is* linearly recoverable from the embedding (0.53 mean accuracy vs. 0.25 chance)
+  before spending a training run on it.
+- **An ablation, not just a headline number.** The 16-dim context vector the policy can optionally
+  see includes a one-hot bug-type flag — a policy fed that flag can "solve" this task by reading
+  a label instead of understanding code. We trained both: the flag zeroed out (`--mask-bug-type`,
+  content-only, CodeBERT embedding alone) and the flag included (full-state). See
+  [Results](#results) for both numbers — only the content-only policy is deployed.
 
 What's still small-scale / not done:
 
 - 43 snippets, hand-written by one person, is a demonstration corpus, not a benchmark. Real
-  variance across a larger, independently-sourced dataset would likely be lower.
-- The reward model's "preference" is a heuristic proxy (category + detail match), not human
-  judgment. It's a reasonable proxy, not ground truth.
+  variance across a larger, independently-sourced dataset would likely be different.
+- Category-match is a coarse reward. It rewards picking the right *category* of review, not the
+  quality of the generated text — a real quality signal (human preference, or a reward model
+  trained on more than 43 examples) is the natural next step, not a solved problem here.
 - No production-scale Microsoft CodeReviewer training happened. The loader for it
   (`data/preprocess.py::load_codereviewer_dataset`) still works if you point it at a real
   HuggingFace dataset id — it just isn't what produced the numbers below.
@@ -95,15 +113,34 @@ What's still small-scale / not done:
 
 ## Results
 
-<!-- RESULTS_TABLE -->
+All numbers are held-out (never seen during training), 100 greedy-eval episodes,
+`scripts/compare_ablation.py` / `models/eval_results.json`, from an actual run — regenerate
+yourself with `./scripts/run_pipeline.sh`.
+
+| | Category accuracy (held-out) |
+|---|---|
+| Random | 30% |
+| Best single fixed guess | 50% |
+| **Shipped policy** (CodeBERT embedding only, no category hint) | **66%** |
+| Full-state ablation (embedding + handed-in category flag, *not deployed*) | 89% |
+
+The full-state number is expected and not the achievement — with the true category sitting
+directly in its input, a policy that just reads that flag gets close to the 100% oracle. The
+shipped policy never sees that flag. Recovering category from the code embedding alone, at 66%
+against a 50% best-fixed-guess baseline, is the real result.
 
 ![PPO training reward](docs/training_reward.png)
 ![Action distribution](docs/action_distribution.png)
 ![Policy vs baselines](docs/policy_vs_baselines.png)
-![Reward model training](docs/reward_model_loss.png)
 ![Ablation: does the policy need the bug-type hint?](docs/ablation.png)
 
-All four charts are generated directly from the JSON artifacts in `models/` by
+The chart below is from the abandoned learned-reward-model approach (see
+[Scope & honesty](#scope--honesty)) — included because a flat loss curve stuck near chance is
+itself the evidence for why that path was dropped, not because it's a good result.
+
+![Reward model training (abandoned approach, included for the diagnostic value)](docs/reward_model_loss.png)
+
+All charts are generated directly from the JSON artifacts in `models/` by
 `scripts/generate_charts.py` — regenerate them yourself with `./scripts/run_pipeline.sh`.
 
 ---
@@ -120,10 +157,11 @@ context it inferred from your code, and the generated review.
 
 | Component | What it is | Where |
 |-----------|-----------|-------|
-| State encoder | CodeBERT (`microsoft/codebert-base`), 768-dim, + 16-dim bug-context vector | `env/code_review_env.py` |
+| State encoder | CodeBERT (`microsoft/codebert-base`), 768-dim (shipped policy uses this alone; the 16-dim bug-context vector exists for the full-state ablation) | `env/code_review_env.py` |
 | Policy network | MLP (784 → 256 → 128 → 8 logits + value head), PPO | `agent/policy_net.py`, `agent/ppo.py` |
-| Reward model | CodeBERT + MiniLM embeddings → MLP → [0,1], Bradley-Terry trained | `env/reward_model.py` |
-| LLM generator | Groq-hosted `llama-4-scout-17b-16e-instruct` (was: local 4-bit Mistral 7B, GPU-only — swapped so this could actually be deployed) | `llm/generator.py` |
+| Training reward | Category-match: 1.0 if the chosen action's category matches the snippet's true issue, else 0.0 | `agent/train.py::make_category_match_reward_fn` |
+| Reward model (explored, not shipped) | CodeBERT + MiniLM embeddings → MLP → raw scalar, Bradley-Terry trained — see [Scope & honesty](#scope--honesty) for why this didn't make it into training | `env/reward_model.py` |
+| LLM generator | Groq-hosted `llama-4-scout-17b-16e-instruct`, used at inference time to write the actual review text (was: local 4-bit Mistral 7B, GPU-only — swapped so this could actually be deployed) | `llm/generator.py` |
 | Serving | FastAPI, builds the exact training-time state format, exposes the full action distribution | `serving/api.py` |
 | Demo | Static HTML/CSS/JS, deployed to Vercel | `web/` |
 
@@ -164,9 +202,17 @@ USE_MOCK_GENERATOR=false GROQ_API_KEY=... uvicorn serving.api:app --reload
 ## Deployment
 
 - **Frontend** (`web/`): static site on Vercel.
-- **Backend** (`serving/`): Docker container on Render — CPU-only image (`serving/Dockerfile`
-  installs the CPU torch wheel, not the ~2GB CUDA default), loads the trained policy checkpoint
-  and CodeBERT encoder at startup, calls Groq for generation.
+- **Backend** (`serving/`): Docker container on **Hugging Face Spaces**, not Render — the API
+  process measured ~0.9GB RSS with CodeBERT loaded (`serving/Dockerfile` installs the CPU torch
+  wheel, not the ~2GB CUDA default, but a 125M-param transformer plus the PyTorch/FastAPI
+  runtime still adds up). That's over Render's free *and* Starter tier caps (512MB on both), and
+  Render's next tier up that fits is Standard at $25/mo. Hugging Face Spaces' free CPU tier
+  gives 16GB RAM at no cost and is a natural fit for ML-model serving specifically, so that's
+  what's actually deployed. `render.yaml` is kept as a working blueprint (`plan: standard`) if
+  you'd rather pay for Render.
+- Tried fp16 for CodeBERT to fit under 512MB anyway — made memory *worse* (~1.16GB vs ~0.93GB at
+  fp32), because PyTorch's CPU kernels upcast fp16 internally for most ops. Not a viable lever
+  on CPU; noted in `env/code_review_env.py`.
 
 ---
 

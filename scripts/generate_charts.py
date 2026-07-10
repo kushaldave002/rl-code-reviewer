@@ -43,7 +43,7 @@ def plot_reward_curve():
     ax.plot(rewards, color="#ddd8cd", linewidth=0.8, label="per-episode reward")
     ax.plot(range(len(smoothed)), smoothed, color="#1c1b19", linewidth=2, label="moving average")
     ax.set_xlabel("Episode")
-    ax.set_ylabel("Reward (reward-model score)")
+    ax.set_ylabel("Reward (1 = correct category, 0 = wrong)")
     ax.set_title("PPO training reward — actual run")
     ax.legend(frameon=False)
     ax.spines[["top", "right"]].set_visible(False)
@@ -86,7 +86,7 @@ def plot_comparison():
 
     fig, ax = plt.subplots(figsize=(5.5, 4))
     ax.bar(labels, values, color=colors)
-    ax.set_ylabel("Mean reward (reward-model score)")
+    ax.set_ylabel("Mean reward (fraction correct category)")
     ax.set_title("RL policy vs. baselines — same held-out snippets")
     ax.spines[["top", "right"]].set_visible(False)
     fig.tight_layout()

@@ -41,6 +41,7 @@ class TrainingConfig:
     use_mock_generator: bool = False
     use_mock_reward: bool = False
     mask_bug_type: bool = False  # ablation: zero out the bug-type one-hot in state
+    reward_mode: str = "category_match"  # "category_match" or "learned"
     ppo_lr: float = 3e-4
     ppo_clip: float = 0.2
     entropy_coef: float = 0.01
@@ -84,6 +85,58 @@ def make_reward_fn(
         code = code_lookup.get(global_idx, "")
         real_feedback = feedback_cache.get(f"{global_idx}_{action}", feedback)
         return reward_model.score(code, real_feedback)
+
+    return reward_fn
+
+
+ACTION_TO_CATEGORY = {
+    0: "security", 1: "security",
+    2: "logic", 3: "logic",
+    4: "style", 5: "style",
+    6: "performance", 7: "performance",
+}
+
+
+def make_category_match_reward_fn(
+    bug_type_lookup: Dict[int, str],
+    local_to_global: Dict[int, int],
+    current_idx: Dict[str, int],
+):
+    """
+    reward = 1.0 if the chosen action's category matches the snippet's true
+    bug_type, else 0.0.
+
+    The learned Bradley-Terry reward model (make_reward_fn above) turned out
+    to give an adaptive policy almost nothing to exploit: even after fixing
+    the wiring bug and the sigmoid-margin bug, the gap between the reward
+    model's oracle (best action per snippet) and its single best fixed
+    action asymptoted around 0.02 -- inside the noise band of the reward
+    itself (scripts/diagnose_reward_model.py). PPO trained against that
+    signal reliably mode-collapsed to a single constant action, which is
+    the mathematically correct response to a near-flat reward landscape,
+    not a training bug.
+
+    This reward is a deliberately simple, honest proxy with real headroom:
+    oracle = 1.0, a constant-action baseline = frequency of the most common
+    category (~0.28 on this dataset), so there's an actual signal for an
+    adaptive policy to find. It also removes CodeBERT/the reward net/the
+    feedback cache from the training loop entirely -- the code embedding is
+    still what the *policy* conditions on, just not what the *reward* is
+    computed from.
+
+    Args:
+        bug_type_lookup: global snippet index -> true bug_type string.
+        local_to_global: env-local index -> global dataset index.
+        current_idx: mutable {"idx": local_idx}, updated after every reset().
+
+    Returns:
+        A callable matching CodeReviewEnv's reward_fn(state, action, feedback) signature.
+    """
+
+    def reward_fn(state: np.ndarray, action: int, feedback: str) -> float:
+        global_idx = local_to_global[current_idx["idx"]]
+        true_bug_type = bug_type_lookup[global_idx]
+        return 1.0 if ACTION_TO_CATEGORY[action] == true_bug_type else 0.0
 
     return reward_fn
 
@@ -167,36 +220,35 @@ def train(config: TrainingConfig) -> Dict[str, Any]:
     # Encoder
     encoder = MockEncoder(seed=42) if config.use_mock_encoder else None
 
-    # Reward model
-    if config.use_mock_reward:
-        reward_model = MockRewardModel(seed=42)
-    else:
-        reward_model = RewardModel(
-            model_path=config.reward_model_path,
-            device=config.device,
-        )
-
-    # Real feedback cache: "{global_idx}_{action}" -> Groq-generated text,
-    # generated once by data/generate_feedback_cache.py. Falls back to a
-    # mock cache (deterministic per-action strings) only in --mock mode.
-    if config.use_mock_generator:
-        feedback_cache: Dict[str, str] = {}
-        for i in range(len(dataset)):
-            for a in range(8):
-                feedback_cache[f"{i}_{a}"] = f"Mock feedback for action {a}"
-    else:
-        with open(config.feedback_cache_path, "r", encoding="utf-8") as f:
-            feedback_cache = json.load(f)
-
     code_lookup = {i: dataset[i]["code"] for i in range(len(dataset))}
+    bug_type_lookup = {i: dataset[i]["bug_type"] for i in range(len(dataset))}
 
-    # train_idx maps env-local index (0..len(train_data)) -> global dataset index,
-    # since feedback_cache is keyed by global index but CodeReviewEnv tracks
-    # snippet_idx local to the list it was constructed with.
+    # train_idx maps env-local index (0..len(train_data)) -> global dataset index
     local_to_global = {local: glob for local, glob in enumerate(train_idx)}
     current_idx: Dict[str, int] = {"idx": 0}
 
-    reward_fn = make_reward_fn(reward_model, code_lookup, feedback_cache, local_to_global, current_idx)
+    reward_model = None  # only populated for reward_mode="learned"
+    if config.reward_mode == "category_match":
+        reward_fn = make_category_match_reward_fn(bug_type_lookup, local_to_global, current_idx)
+    else:
+        if config.use_mock_reward:
+            reward_model = MockRewardModel(seed=42)
+        else:
+            reward_model = RewardModel(model_path=config.reward_model_path, device=config.device)
+
+        # Real feedback cache: "{global_idx}_{action}" -> Groq-generated text,
+        # generated once by data/generate_feedback_cache.py. Falls back to a
+        # mock cache (deterministic per-action strings) only in --mock mode.
+        if config.use_mock_generator:
+            feedback_cache: Dict[str, str] = {}
+            for i in range(len(dataset)):
+                for a in range(8):
+                    feedback_cache[f"{i}_{a}"] = f"Mock feedback for action {a}"
+        else:
+            with open(config.feedback_cache_path, "r", encoding="utf-8") as f:
+                feedback_cache = json.load(f)
+
+        reward_fn = make_reward_fn(reward_model, code_lookup, feedback_cache, local_to_global, current_idx)
 
     env = CodeReviewEnv(
         code_snippets=train_data,
@@ -351,15 +403,23 @@ def train(config: TrainingConfig) -> Dict[str, Any]:
     print("Training complete!")
     print("=" * 60)
 
+    def make_eval_reward_fn(eval_local_to_global: Dict[int, int], eval_current_idx: Dict[str, int]):
+        """Same reward_mode as training, rebound to whatever snippet list (e.g. the held-out split) is being evaluated."""
+        if config.reward_mode == "category_match":
+            return make_category_match_reward_fn(bug_type_lookup, eval_local_to_global, eval_current_idx)
+        with open(config.feedback_cache_path, "r", encoding="utf-8") as f:
+            cache = json.load(f) if not config.use_mock_generator else {
+                f"{i}_{a}": f"Mock feedback for action {a}" for i in range(len(dataset)) for a in range(8)
+            }
+        return make_reward_fn(reward_model, code_lookup, cache, eval_local_to_global, eval_current_idx)
+
     return {
         "model_path": final_model_path,
         "metrics": final_metrics,
         "config": asdict(config),
         "dataset": dataset,
         "test_idx": test_idx,
-        "code_lookup": code_lookup,
-        "feedback_cache": feedback_cache,
-        "reward_model": reward_model,
+        "make_eval_reward_fn": make_eval_reward_fn,
     }
 
 
@@ -374,9 +434,7 @@ ACTION_NAMES = [
 def evaluate(
     agent: PPOAgent,
     env: CodeReviewEnv,
-    reward_model: Any,
-    code_lookup: Dict[int, str],
-    feedback_cache: Dict[str, str],
+    reward_fn_factory: Any,
     local_to_global: Dict[int, int],
     n_episodes: int = 100,
     mask_bug_type: bool = False,
@@ -390,8 +448,7 @@ def evaluate(
     print("-" * 60)
 
     current_idx: Dict[str, int] = {"idx": 0}
-    reward_fn = make_reward_fn(reward_model, code_lookup, feedback_cache, local_to_global, current_idx)
-    env.reward_fn = reward_fn
+    env.reward_fn = reward_fn_factory(local_to_global, current_idx)
 
     rewards: List[float] = []
     action_counts = [0] * 8
@@ -431,9 +488,7 @@ def evaluate(
 
 def evaluate_baseline(
     env: CodeReviewEnv,
-    reward_model: Any,
-    code_lookup: Dict[int, str],
-    feedback_cache: Dict[str, str],
+    reward_fn_factory: Any,
     local_to_global: Dict[int, int],
     n_episodes: int = 100,
     policy: str = "random",
@@ -446,8 +501,7 @@ def evaluate_baseline(
       - "fixed": always emit the same single action (best fixed template)
     """
     current_idx: Dict[str, int] = {"idx": 0}
-    reward_fn = make_reward_fn(reward_model, code_lookup, feedback_cache, local_to_global, current_idx)
-    env.reward_fn = reward_fn
+    env.reward_fn = reward_fn_factory(local_to_global, current_idx)
 
     rng = np.random.default_rng(123)
     rewards: List[float] = []
@@ -465,9 +519,7 @@ def evaluate_baseline(
 
 def find_best_fixed_action(
     env: CodeReviewEnv,
-    reward_model: Any,
-    code_lookup: Dict[int, str],
-    feedback_cache: Dict[str, str],
+    reward_fn_factory: Any,
     local_to_global: Dict[int, int],
     n_episodes: int = 100,
 ) -> int:
@@ -475,7 +527,7 @@ def find_best_fixed_action(
     best_action, best_mean = 0, -float("inf")
     for a in range(8):
         result = evaluate_baseline(
-            env, reward_model, code_lookup, feedback_cache, local_to_global,
+            env, reward_fn_factory, local_to_global,
             n_episodes=n_episodes, policy="fixed", fixed_action=a,
         )
         if result["mean_reward"] > best_mean:
@@ -575,9 +627,7 @@ def main():
 
     dataset = results["dataset"]
     test_idx = results["test_idx"]
-    code_lookup = results["code_lookup"]
-    feedback_cache = results["feedback_cache"]
-    reward_model = results["reward_model"]
+    make_eval_reward_fn = results["make_eval_reward_fn"]
     test_data = [dataset[i] for i in test_idx]
     local_to_global = {local: glob for local, glob in enumerate(test_idx)}
 
@@ -593,21 +643,21 @@ def main():
     agent.load(results["model_path"])
 
     eval_results = evaluate(
-        agent, eval_env, reward_model, code_lookup, feedback_cache, local_to_global,
+        agent, eval_env, make_eval_reward_fn, local_to_global,
         n_episodes=100, mask_bug_type=config.mask_bug_type,
     )
 
-    # Baselines, scored on the same held-out snippets with the same trained
-    # reward model, so the comparison is apples-to-apples.
+    # Baselines, scored on the same held-out snippets with the same reward
+    # function, so the comparison is apples-to-apples.
     random_baseline = evaluate_baseline(
-        eval_env, reward_model, code_lookup, feedback_cache, local_to_global,
+        eval_env, make_eval_reward_fn, local_to_global,
         n_episodes=100, policy="random",
     )
     best_fixed_action = find_best_fixed_action(
-        eval_env, reward_model, code_lookup, feedback_cache, local_to_global, n_episodes=100,
+        eval_env, make_eval_reward_fn, local_to_global, n_episodes=100,
     )
     fixed_baseline = evaluate_baseline(
-        eval_env, reward_model, code_lookup, feedback_cache, local_to_global,
+        eval_env, make_eval_reward_fn, local_to_global,
         n_episodes=100, policy="fixed", fixed_action=best_fixed_action,
     )
 

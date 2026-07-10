@@ -1,0 +1,10 @@
+{
+  "mean_reward": 0.434,
+  "std_reward": 0.49562485813364937,
+  "final_policy_loss": 0.017708975076675414,
+  "final_value_loss": 3.7209166049957276,
+  "final_entropy_loss": -1.0220388054847718,
+  "final_approx_kl": 0.04200988002121449,
+  "total_steps": 3000,
+  "training_time_sec": 391.9434721469879
+}
