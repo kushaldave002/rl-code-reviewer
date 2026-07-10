@@ -202,14 +202,17 @@ USE_MOCK_GENERATOR=false GROQ_API_KEY=... uvicorn serving.api:app --reload
 ## Deployment
 
 - **Frontend** (`web/`): static site on Vercel.
-- **Backend** (`serving/`): Docker container on **Hugging Face Spaces**, not Render — the API
-  process measured ~0.9GB RSS with CodeBERT loaded (`serving/Dockerfile` installs the CPU torch
-  wheel, not the ~2GB CUDA default, but a 125M-param transformer plus the PyTorch/FastAPI
-  runtime still adds up). That's over Render's free *and* Starter tier caps (512MB on both), and
-  Render's next tier up that fits is Standard at $25/mo. Hugging Face Spaces' free CPU tier
-  gives 16GB RAM at no cost and is a natural fit for ML-model serving specifically, so that's
-  what's actually deployed. `render.yaml` is kept as a working blueprint (`plan: standard`) if
-  you'd rather pay for Render.
+- **Backend** (`serving/`): Docker container on **Google Cloud Run** — the API process measured
+  ~0.9GB RSS with CodeBERT loaded (`serving/Dockerfile` installs the CPU torch wheel, not the
+  ~2GB CUDA default, but a 125M-param transformer plus the PyTorch/FastAPI runtime still adds
+  up). That ruled out Render's free *and* Starter tier caps (512MB on both; Standard, the next
+  tier that fits, is $25/mo), and Hugging Face Spaces' Docker/Gradio SDKs turned out to require a
+  PRO subscription even on the free cpu-basic tier despite the static tier being free — a real
+  correction from an earlier assumption in this repo's history. Cloud Run fits: 2GB memory,
+  scale-to-zero, and free at this traffic (`cloudbuild.yaml` builds the image, `gcloud run
+  deploy --allow-unauthenticated` ships it). Cold start after idle is ~20s; warm requests run
+  ~3-5s. `render.yaml` is kept as a working blueprint (`plan: standard`) if you'd rather pay for
+  Render instead.
 - Tried fp16 for CodeBERT to fit under 512MB anyway — made memory *worse* (~1.16GB vs ~0.93GB at
   fp32), because PyTorch's CPU kernels upcast fp16 internally for most ops. Not a viable lever
   on CPU; noted in `env/code_review_env.py`.

@@ -1,0 +1,13 @@
+steps:
+  - name: gcr.io/cloud-builders/docker
+    args:
+      - build
+      - -f
+      - serving/Dockerfile
+      - -t
+      - us-central1-docker.pkg.dev/$PROJECT_ID/rl-code-reviewer/api:latest
+      - .
+images:
+  - us-central1-docker.pkg.dev/$PROJECT_ID/rl-code-reviewer/api:latest
+options:
+  machineType: E2_HIGHCPU_8

@@ -1,8 +1,8 @@
 # NOT what's actually deployed -- measured ~0.9GB RSS with CodeBERT loaded
 # (serving/api.py), which OOMs Render's free/Starter tiers (512MB cap; see
 # README Deployment section). Kept as a working blueprint for `plan: standard`
-# (2GB, $25/mo) or higher if you'd rather pay for Render than use Hugging
-# Face Spaces, which is what actually runs this demo (free, 16GB).
+# (2GB, $25/mo) or higher if you'd rather pay for Render than use Google
+# Cloud Run, which is what actually runs this demo (free at this traffic).
 services:
   - type: web
     name: rl-code-reviewer-api
