@@ -98,8 +98,13 @@ class CodeBERTEncoder:
             )
             self._model.eval()
 
-            # Move to GPU if available
-            self._device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
+            # Always CPU: torch.cuda.is_available() reports True under
+            # ZeroGPU even outside a @spaces.GPU-decorated call, but actual
+            # CUDA init is only allowed inside that context -- and this path
+            # (serving/api.py's /review, called directly, not through
+            # Gradio's decorated fn) isn't one. Nothing here needs a GPU
+            # anyway; PPOAgent is CPU-only too.
+            self._device = torch.device("cpu")
             self._model.to(self._device)
 
     def encode(self, code: str) -> np.ndarray:
