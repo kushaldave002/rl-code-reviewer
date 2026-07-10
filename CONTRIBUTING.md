@@ -228,7 +228,7 @@ python run.py train
 ### 1. Clone and Install
 
 ```bash
-git clone https://github.com/yourusername/rl-code-reviewer.git
+git clone https://github.com/kushaldave002/rl-code-reviewer.git
 cd rl-code-reviewer
 python -m venv venv
 source venv/bin/activate  # On Windows: venv\Scripts\activate
