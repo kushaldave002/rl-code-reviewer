@@ -77,11 +77,23 @@ class CodeBERTEncoder:
     def _load_model(self) -> None:
         """Lazy load the model and tokenizer."""
         if self._model is None:
+            import os
+
             from transformers import AutoModel, AutoTokenizer
             import torch
 
+            # fp16 halves CodeBERT's resident memory (~500MB -> ~250MB),
+            # which matters on memory-constrained deploy targets (Render's
+            # free tier is 512MB total). Off by default since it changes
+            # embeddings by float-precision-level amounts; only worth the
+            # tradeoff when memory, not exactness, is the binding constraint.
+            use_fp16 = os.getenv("CODEBERT_FP16", "false").lower() == "true"
+            dtype = torch.float16 if use_fp16 else torch.float32
+
             self._tokenizer = AutoTokenizer.from_pretrained(self.model_name)
-            self._model = AutoModel.from_pretrained(self.model_name)
+            self._model = AutoModel.from_pretrained(
+                self.model_name, torch_dtype=dtype, low_cpu_mem_usage=True
+            )
             self._model.eval()
 
             # Move to GPU if available
@@ -112,6 +124,69 @@ class CodeBERTEncoder:
             embeddings = outputs.last_hidden_state.mean(dim=1)
 
         return embeddings.cpu().numpy().flatten().astype(np.float32)
+
+
+BUG_TYPES = ["security", "logic", "style", "performance"]
+LANGUAGES = ["python", "js", "java", "other"]
+
+
+def encode_bug_context(
+    snippet: Dict[str, Any],
+    max_lines: float = 1000.0,
+    max_revision: float = 10.0,
+) -> np.ndarray:
+    """
+    Encode bug metadata into the 16-dim context vector appended to the
+    768-dim CodeBERT embedding to form the full 784-dim policy state.
+
+    Standalone (not a CodeReviewEnv method) so inference code -- which has
+    no CodeReviewEnv instance, just a code_review dict from either curated
+    training data or env.context_features.infer_context_features() -- can
+    build the exact same feature layout the policy was trained on.
+
+    Args:
+        snippet: Dict with bug_type, severity, num_lines, has_tests,
+            is_function_level, language, complexity_score, revision_number.
+        max_lines: Normalization factor for num_lines.
+        max_revision: Normalization factor for revision_number.
+
+    Returns:
+        16-dim float32 numpy array.
+    """
+    context = np.zeros(16, dtype=np.float32)
+    idx = 0
+
+    bug_type = snippet.get("bug_type", "logic")
+    for i, bt in enumerate(BUG_TYPES):
+        context[idx + i] = 1.0 if bug_type == bt else 0.0
+    idx += 4
+
+    context[idx] = float(snippet.get("severity", 0.5))
+    idx += 1
+
+    context[idx] = min(float(snippet.get("num_lines", 1)) / max_lines, 1.0)
+    idx += 1
+
+    context[idx] = float(snippet.get("has_tests", 0))
+    idx += 1
+
+    context[idx] = float(snippet.get("is_function_level", 1))
+    idx += 1
+
+    language = snippet.get("language", "other")
+    for i, lang in enumerate(LANGUAGES):
+        context[idx + i] = 1.0 if language == lang else 0.0
+    idx += 4
+
+    context[idx] = float(snippet.get("complexity_score", 0.5))
+    idx += 1
+
+    context[idx] = min(float(snippet.get("revision_number", 0)) / max(max_revision, 1.0), 1.0)
+    idx += 1
+
+    # 2 dims padding (already zeros)
+
+    return context
 
 
 class CodeReviewEnv(gym.Env):
@@ -238,60 +313,8 @@ class CodeReviewEnv(gym.Env):
             self._encoder = CodeBERTEncoder()
 
     def _encode_bug_context(self, snippet: Dict[str, Any]) -> np.ndarray:
-        """
-        Encode bug context features into 16-dim vector.
-
-        Args:
-            snippet: Dict with bug metadata.
-
-        Returns:
-            16-dim numpy array.
-        """
-        context = np.zeros(16, dtype=np.float32)
-        idx = 0
-
-        # bug_type one-hot (4 dims)
-        bug_type = snippet.get("bug_type", "logic")
-        for i, bt in enumerate(self.BUG_TYPES):
-            context[idx + i] = 1.0 if bug_type == bt else 0.0
-        idx += 4
-
-        # severity (0-1 normalized)
-        context[idx] = float(snippet.get("severity", 0.5))
-        idx += 1
-
-        # num_lines normalized
-        context[idx] = min(float(snippet.get("num_lines", 1)) / self.max_lines, 1.0)
-        idx += 1
-
-        # has_tests (binary)
-        context[idx] = float(snippet.get("has_tests", 0))
-        idx += 1
-
-        # is_function_level (binary)
-        context[idx] = float(snippet.get("is_function_level", 1))
-        idx += 1
-
-        # language_id one-hot (4 dims)
-        language = snippet.get("language", "other")
-        for i, lang in enumerate(self.LANGUAGES):
-            context[idx + i] = 1.0 if language == lang else 0.0
-        idx += 4
-
-        # complexity_score (0-1)
-        context[idx] = float(snippet.get("complexity_score", 0.5))
-        idx += 1
-
-        # revision_number normalized
-        context[idx] = min(
-            float(snippet.get("revision_number", 0)) / self.max_revision,
-            1.0
-        )
-        idx += 1
-
-        # 2 dims padding (already zeros)
-
-        return context
+        """Encode bug context features into 16-dim vector. See encode_bug_context()."""
+        return encode_bug_context(snippet, max_lines=self.max_lines, max_revision=self.max_revision)
 
     def _get_observation(self, snippet: Dict[str, Any]) -> np.ndarray:
         """
@@ -355,6 +378,7 @@ class CodeReviewEnv(gym.Env):
 
         info = {
             "episode_id": self._episode_count - 1,
+            "snippet_idx": int(self._current_idx),
             "code_snippet": snippet.get("code", "")[:200],
             "bug_type": snippet.get("bug_type", "unknown"),
             "language": snippet.get("language", "unknown"),

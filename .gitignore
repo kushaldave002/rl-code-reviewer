@@ -1,0 +1,17 @@
+__pycache__/
+*.pyc
+.venv/
+.venv_check/
+venv/
+env/*.egg-info/
+.env
+.env.local
+**/checkpoint_*.pt
+models/_reward_trainval.json
+mlruns/
+.pytest_cache/
+.mypy_cache/
+node_modules/
+dist/
+.DS_Store
+*.log

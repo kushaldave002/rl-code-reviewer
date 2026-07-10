@@ -1,0 +1,17 @@
+services:
+  - type: web
+    name: rl-code-reviewer-api
+    runtime: docker
+    dockerfilePath: ./serving/Dockerfile
+    dockerContext: .
+    plan: free
+    envVars:
+      - key: GROQ_API_KEY
+        sync: false
+      - key: USE_MOCK_GENERATOR
+        value: "false"
+      - key: CODEBERT_FP16
+        value: "true"
+      - key: CORS_ORIGINS
+        value: "https://rl-code-reviewer.vercel.app"
+    healthCheckPath: /health

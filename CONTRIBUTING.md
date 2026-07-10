@@ -151,15 +151,8 @@ agent = PPOAgent(state_dim=784, action_dim=10, ...)
 
 ### Step 5: Update API
 
-Edit `serving/api.py`:
-
-```python
-ACTION_MAP = {
-    # ... existing mappings ...
-    ("documentation", "brief"): 8,
-    ("documentation", "detailed"): 9,
-}
-```
+`serving/api.py` reads action names/instructions straight from `ACTION_PROMPTS` in
+`llm/prompt_templates.py`, so step 1 alone covers it -- no separate action map to edit there.
 
 ### Step 6: Re-train
 
@@ -203,7 +196,10 @@ class CustomGenerator:
 
 ### Option 3: API-based Generation
 
-For OpenAI, Anthropic, etc.:
+This is what the repo actually ships: `llm/generator.py::GroqGenerator` calls a hosted API
+instead of loading local weights, which is what makes deployment possible at all (a 4-bit
+Mistral 7B needs a CUDA device; Render/Vercel don't have one). Same pattern applies for
+OpenAI, Anthropic, etc.:
 
 ```python
 import openai

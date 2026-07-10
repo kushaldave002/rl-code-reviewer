@@ -127,6 +127,25 @@ class PPOAgent:
         action, log_prob, value = self.policy.get_action(state_tensor, deterministic)
         return action, log_prob, value
 
+    def action_probs(self, state: np.ndarray) -> np.ndarray:
+        """
+        Full softmax distribution over all 8 actions for a given state.
+
+        Used by the demo to show which review strategies the policy
+        considered and how confident it was, not just the argmax pick.
+
+        Args:
+            state: Current state as numpy array of shape (state_dim,).
+
+        Returns:
+            8-element numpy array of probabilities summing to 1.
+        """
+        state_tensor = torch.FloatTensor(state).to(self.device)
+        with torch.no_grad():
+            logits, _ = self.policy(state_tensor.unsqueeze(0))
+            probs = F.softmax(logits, dim=-1)
+        return probs.squeeze(0).cpu().numpy()
+
     def store_transition(
         self,
         state: np.ndarray,

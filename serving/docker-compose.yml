@@ -10,20 +10,17 @@ services:
     ports:
       - "8000:8000"
     volumes:
-      # Mount models directory from host
+      # Mount models directory from host (final_model.pt + training_config.json)
       - ../models:/app/models:ro
-      # Optional: mount cache for transformers
+      # Cache CodeBERT downloads across container restarts
       - huggingface-cache:/root/.cache/huggingface
     environment:
-      # Model configuration
-      - MODEL_PATH=/app/models/final_model.pt
-      # Use mock generator by default (set to false for real Mistral 7B)
+      - MODEL_DIR=/app/models
+      # Use mock generator by default for local dev without a Groq key
       - USE_MOCK_GENERATOR=true
-      # Set to true to load CodeBERT encoder (slower startup)
-      - LOAD_CODEBERT=false
-      # HuggingFace token (optional, for private models)
-      - HUGGINGFACE_TOKEN=${HUGGINGFACE_TOKEN:-}
-      # Python settings
+      - GROQ_API_KEY=${GROQ_API_KEY:-}
+      - GROQ_MODEL=${GROQ_MODEL:-meta-llama/llama-4-scout-17b-16e-instruct}
+      - CORS_ORIGINS=*
       - PYTHONPATH=/app
       - PYTHONUNBUFFERED=1
     healthcheck:

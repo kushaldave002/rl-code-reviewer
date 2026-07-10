@@ -2,9 +2,14 @@
 FeedbackGenerator: Wrapper for Mistral 7B inference.
 
 Handles model loading, quantization, and prompt-based generation.
+
+GroqGenerator: Wrapper for Groq's hosted inference API. Used in place of
+FeedbackGenerator wherever no GPU is available (data generation, the
+deployed demo) -- Mistral 7B 4-bit still needs a CUDA device to run.
 """
 
 import os
+import time
 from typing import List
 
 
@@ -229,3 +234,93 @@ class FeedbackGenerator:
             results.append(result)
 
         return results
+
+
+class GroqGenerator:
+    """
+    Generator backed by Groq's hosted inference API.
+
+    Same interface as FeedbackGenerator, no GPU required. Used for
+    preference-data generation and for the deployed demo, where a
+    4-bit Mistral 7B is not an option (no CUDA device on Render/Vercel).
+    """
+
+    def __init__(
+        self,
+        model_name: str = None,
+        max_retries: int = 3,
+    ):
+        """
+        Initialize the GroqGenerator.
+
+        Args:
+            model_name: Groq model id. Defaults to $GROQ_MODEL or
+                "meta-llama/llama-4-scout-17b-16e-instruct" (fast, not a
+                reasoning model -- reasoning models on Groq spend part of
+                max_tokens on a hidden reasoning trace before any visible
+                content, which starves short review prompts).
+            max_retries: Retries on transient API errors (rate limits, etc).
+        """
+        from groq import Groq
+
+        api_key = os.getenv("GROQ_API_KEY")
+        if not api_key:
+            raise RuntimeError("GROQ_API_KEY environment variable is not set")
+
+        self.model_name = model_name or os.getenv("GROQ_MODEL", "meta-llama/llama-4-scout-17b-16e-instruct")
+        self.max_retries = max_retries
+        self._client = Groq(api_key=api_key)
+
+    def generate(self, code: str, action: int) -> str:
+        """
+        Generate feedback for a single code snippet and action.
+
+        Args:
+            code: The code snippet to review.
+            action: The action ID (0-7) determining the review type.
+
+        Returns:
+            The generated feedback text.
+        """
+        from llm.prompt_templates import build_prompt, ACTION_PROMPTS
+
+        if action not in ACTION_PROMPTS:
+            raise ValueError(f"Invalid action {action}. Must be in range 0-7.")
+
+        prompt_data = build_prompt(code, action)
+        max_tokens = ACTION_PROMPTS[action]["max_tokens"]
+
+        last_error = None
+        for attempt in range(self.max_retries):
+            try:
+                completion = self._client.chat.completions.create(
+                    model=self.model_name,
+                    messages=[
+                        {"role": "system", "content": prompt_data["system_prompt"]},
+                        {"role": "user", "content": prompt_data["user_prompt"]},
+                    ],
+                    max_tokens=max_tokens,
+                    temperature=0.7,
+                )
+                return completion.choices[0].message.content.strip()
+            except Exception as e:
+                last_error = e
+                time.sleep(2 ** attempt)
+
+        raise RuntimeError(f"Groq generation failed after {self.max_retries} attempts: {last_error}")
+
+    def generate_batch(self, codes: List[str], actions: List[int]) -> List[str]:
+        """
+        Generate feedback for a batch of code snippets and actions.
+
+        Args:
+            codes: List of code snippets to review.
+            actions: List of action IDs (0-7) determining the review types.
+
+        Returns:
+            List of generated feedback texts.
+        """
+        if len(codes) != len(actions):
+            raise ValueError("codes and actions must have the same length")
+
+        return [self.generate(code, action) for code, action in zip(codes, actions)]

@@ -45,12 +45,21 @@ class RewardModelNet(nn.Module):
 
     Input: Concatenation of code embedding (768-dim from CodeBERT) and
            feedback embedding (384-dim from all-MiniLM-L6-v2) = 1152-dim
-    Output: Scalar in [0, 1] representing feedback quality
+    Output: Unbounded scalar reward score
 
     Architecture:
         Linear(1152, 512) → ReLU → Dropout(0.2)
         → Linear(512, 128) → ReLU → Dropout(0.2)
-        → Linear(128, 1) → Sigmoid
+        → Linear(128, 1)
+
+    No sigmoid on the output. A sigmoid here previously bounded every score
+    to [0,1] *before* the Bradley-Terry loss's own sigmoid(score_a - score_b)
+    -- with two bounded scores, the difference the loss depends on can only
+    ever be small, so the loss floors near ln(2) (chance) regardless of how
+    long you train, even once the model has learned real ranking signal
+    (confirmed: held-out pairwise accuracy reached 0.77 while loss stayed
+    pinned at ~0.693 -- see scripts/diagnose_reward_model.py). RLHF reward
+    models emit a raw scalar for exactly this reason.
     """
 
     def __init__(
@@ -78,7 +87,6 @@ class RewardModelNet(nn.Module):
         self.fc2 = nn.Linear(hidden_dim, hidden_dim // 4)  # 128
         self.dropout2 = nn.Dropout(dropout_rate)
         self.fc3 = nn.Linear(hidden_dim // 4, 1)
-        self.sigmoid = nn.Sigmoid()
 
         self._init_weights()
 
@@ -99,7 +107,7 @@ class RewardModelNet(nn.Module):
             feedback_embed: Feedback embeddings of shape (batch, 384).
 
         Returns:
-            Quality scores of shape (batch, 1) in range [0, 1].
+            Unbounded reward scores of shape (batch, 1).
         """
         # Concatenate embeddings: (batch, 1152)
         x = torch.cat([code_embed, feedback_embed], dim=-1)
@@ -110,7 +118,6 @@ class RewardModelNet(nn.Module):
         x = F.relu(self.fc2(x))
         x = self.dropout2(x)
         x = self.fc3(x)
-        x = self.sigmoid(x)
 
         return x
 
@@ -252,7 +259,7 @@ class RewardModel:
             feedback: Generated feedback text.
 
         Returns:
-            Quality score in range [0, 1].
+            Unbounded reward score (higher = better; not a [0,1] probability).
         """
         self.net.eval()
 
@@ -272,7 +279,7 @@ class RewardModel:
             feedbacks: List of generated feedback texts.
 
         Returns:
-            List of quality scores in range [0, 1].
+            List of unbounded reward scores.
         """
         assert len(codes) == len(feedbacks), "Codes and feedbacks must have same length"
 
@@ -293,6 +300,7 @@ class RewardModel:
         batch_size: int = 32,
         save_best: bool = True,
         output_path: Optional[str] = None,
+        seed: Optional[int] = None,
     ) -> Dict[str, List[float]]:
         """
         Train the reward model on preference pairs using Bradley-Terry loss.
@@ -307,6 +315,7 @@ class RewardModel:
             batch_size: Batch size for training.
             save_best: Whether to save the best model based on validation loss.
             output_path: Path to save the best model.
+            seed: Seed for the train/val shuffle, for reproducible splits.
 
         Returns:
             Dictionary containing training history (losses per epoch).
@@ -316,7 +325,7 @@ class RewardModel:
             data = json.load(f)
 
         # Split into train/val
-        random.shuffle(data)
+        random.Random(seed).shuffle(data)
         split_idx = int(0.9 * len(data))
         train_data = data[:split_idx]
         val_data = data[split_idx:]
@@ -393,6 +402,37 @@ class RewardModel:
                     self.save(output_path)
 
         return history
+
+    def evaluate_accuracy(self, data: List[Dict[str, Any]]) -> float:
+        """
+        Fraction of preference pairs where the model scores the preferred
+        feedback higher than the rejected one -- the headline metric for
+        "did the reward model learn a real signal", independent of the
+        Bradley-Terry loss value.
+
+        Args:
+            data: List of preference pair dicts (code, feedback_a, feedback_b, preferred).
+
+        Returns:
+            Accuracy in [0.0, 1.0]. 0.5 is chance.
+        """
+        self.net.eval()
+        correct = 0
+
+        with torch.no_grad():
+            for item in data:
+                code_embed = self._encode_code(item['code']).unsqueeze(0)
+                a_embed = self._encode_feedback(item['feedback_a']).unsqueeze(0)
+                b_embed = self._encode_feedback(item['feedback_b']).unsqueeze(0)
+
+                score_a = self.net(code_embed, a_embed).item()
+                score_b = self.net(code_embed, b_embed).item()
+
+                predicted = 'a' if score_a > score_b else 'b'
+                if predicted == item['preferred']:
+                    correct += 1
+
+        return correct / len(data) if data else 0.0
 
     def _evaluate(self, data: List[Dict[str, Any]]) -> float:
         """Evaluate on validation data."""

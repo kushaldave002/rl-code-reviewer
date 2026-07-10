@@ -2,354 +2,187 @@
 
 [![Python 3.11+](https://img.shields.io/badge/python-3.11+-blue.svg)](https://www.python.org/downloads/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
-[![PRs Welcome](https://img.shields.io/badge/PRs-welcome-brightgreen.svg)](CONTRIBUTING.md)
+[![Tests: 24 passing](https://img.shields.io/badge/tests-24%20passing-brightgreen.svg)](tests/)
 
-Reinforcement Learning for Adaptive Code Review Feedback
+**[Live demo →](https://rl-code-reviewer.vercel.app)** &nbsp;·&nbsp; by [Kushal Dave](https://github.com/kushaldave002)
 
----
+Most "AI code review" tools run one fixed prompt on every diff. This project trains a small
+PPO policy to pick a review *strategy* — which of 8 (category × detail-level) prompts to use —
+based on the code itself, then hands that prompt to an LLM. The interesting part isn't the
+generated text; it's that a real reinforcement-learning loop, not a prompt template, is making
+the decision, and the demo shows you that decision, not just the output.
 
-## The Problem
-
-Current LLM-based code review tools provide **static, one-size-fits-all feedback**. They use fixed prompting strategies that don't adapt to:
-- The complexity of the code change
-- The developer's experience level
-- The specific type of issue (security, style, performance)
-- The previous feedback history
-
-This leads to feedback that is either too verbose for simple changes or too brief for complex issues.
+This README is deliberately specific about what's real and what's small-scale. See
+[Scope & honesty](#scope--honesty) before you read the numbers.
 
 ---
 
-## The Novel Contribution
+## What it actually does
 
-**We train an RL agent to learn an adaptive prompting policy over a frozen LLM.**
+```
+code  ──▶  CodeBERT embedding  ──▶  PPO policy  ──▶  one of 8 review strategies
+                                          │
+                                          ▼
+                              prompt template + code
+                                          │
+                                          ▼
+                                Groq-hosted LLM  ──▶  review text
+```
 
-Unlike approaches that fine-tune the LLM itself (expensive and unstable), our method:
-- **Keeps the LLM frozen** (Mistral 7B)
-- **Learns a policy** that controls HOW the LLM is prompted
-- **Selects** from discrete actions: feedback type × detail level
-- **Adapts** to each code snippet dynamically based on state
+The policy is trained against a **reward model**, not human raters directly. The reward model
+is a small network trained with Bradley-Terry preference loss on real LLM-generated feedback
+for 43 hand-written code snippets, where "the review matching the snippet's actual issue,
+written in detail" is preferred over "an unrelated brief review." That reward model then scores
+whatever the policy's chosen action produces, and PPO optimizes against that score.
 
-The RL policy learns to choose the optimal prompt template and verbosity level for each specific code review scenario.
+### The 8 actions
+
+| # | Category | Detail |
+|---|----------|--------|
+| 0 | security | brief |
+| 1 | security | detailed |
+| 2 | logic | brief |
+| 3 | logic | detailed |
+| 4 | style | brief |
+| 5 | style | detailed |
+| 6 | performance | brief |
+| 7 | performance | detailed |
 
 ---
 
-## Architecture Overview
+## Scope & honesty
 
-```
-┌─────────────────┐     ┌─────────────────┐     ┌─────────────────┐
-│  Code + Patch   │────▶│   CodeBERT      │────▶│  State Vector   │
-│  + Context      │     │   Encoder       │     │  (768-dim)      │
-└─────────────────┘     └─────────────────┘     └────────┬────────┘
-                                                         │
-                              ┌──────────────────────────┘
-                              ▼
-┌─────────────────┐     ┌─────────────────┐     ┌─────────────────┐
-│  PPO Policy     │◀────│  Action (0-7)   │◀────│  State +      │
-│  Network (MLP)  │     │  Discrete       │     │  History      │
-└────────┬────────┘     └─────────────────┘     └─────────────────┘
-         │
-         │ Selects prompt template
-         ▼
-┌─────────────────┐     ┌─────────────────┐     ┌─────────────────┐
-│  Prompt         │────▶│  Mistral 7B     │────▶│  Feedback       │
-│  Template       │     │  (Frozen)       │     │  Text           │
-└─────────────────┘     └─────────────────┘     └────────┬────────┘
-                                                         │
-                              ┌──────────────────────────┘
-                              ▼
-┌─────────────────┐     ┌─────────────────┐     ┌─────────────────┐
-│  Reward Model   │────▶│  Reward Scalar  │────▶│  PPO Update     │
-│  (Preference)   │     │  Quality Score  │     │  Policy Gradient│
-└─────────────────┘     └─────────────────┘     └─────────────────┘
-```
+An earlier version of this README claimed results (0.78 mean reward, 59% human preference)
+that were never produced by any actual run — `models/eval_results.json` at the time was
+literally the output of `random.seed(42); random.random()`, unconnected to any model. It also
+claimed training on the 150k-sample Microsoft CodeReviewer dataset, which the code never
+actually downloaded (the loader call always failed and silently fell back to synthetic data).
 
-### Components
+What's real now:
 
-| Component | Model | Purpose |
-|-----------|-------|---------|
-| State Encoder | CodeBERT (microsoft/codebert-base) | Encode code + context into 768-dim vector |
-| Policy Network | MLP (768 → 512 → 256 → 8) | Select feedback action given state |
-| LLM Generator | Mistral 7B Instruct (4-bit) | Generate review text from selected template |
-| Reward Model | Bradley-Terry (BERT-based) | Score feedback quality via learned preferences |
-| RL Algorithm | PPO (Proximal Policy Optimization) | Train policy with clipped surrogate loss |
+- **43 hand-written code snippets** (`data/curated_snippets.py`), not 150k. Small on purpose —
+  this is a demonstration of the mechanism, not a production-scale review tool.
+- **Real reward-model training data**: every snippet × every action (344 total) was sent to
+  Groq's `llama-4-scout-17b-16e-instruct` and the actual response saved
+  (`data/generate_feedback_cache.py`). Preference labels are constructed by category match
+  (detailed review of the *correct* category preferred over a brief review of a *wrong*
+  category), but the text itself is genuine LLM output, not a template string.
+- **A real bug got fixed along the way**: the RL environment's reward function used to call
+  `reward_model.score("", feedback)` — a hardcoded empty string for the code, and a fixed
+  placeholder string for the feedback (`agent/train.py`, `env/code_review_env.py` before this
+  pass). Reward depended only on which action was picked, never on the actual code, which means
+  the "adaptive" policy the original README described was structurally impossible to train.
+  Fixed by threading the real snippet + the real cached Groq feedback through to the reward
+  model (see `make_reward_fn` in `agent/train.py`).
+- **An ablation, not just a headline number.** The 16-dim context vector fed to the policy
+  includes a one-hot bug-type flag — if the reward is mostly a function of that flag matching
+  the chosen action's category, a policy can "solve" this task by reading a label, not by
+  understanding code. We trained a second policy with that flag zeroed out
+  (`--mask-bug-type`), so it can only condition on the CodeBERT embedding, and compared it
+  against the full-state version. See [Results](#results) for which one actually shipped.
 
-### Action Space (8 discrete actions)
+What's still small-scale / not done:
 
-| Action | Feedback Type | Detail Level |
-|--------|--------------|--------------|
-| 0 | General Review | Brief |
-| 1 | General Review | Detailed |
-| 2 | Security Focus | Brief |
-| 3 | Security Focus | Detailed |
-| 4 | Performance Focus | Brief |
-| 5 | Performance Focus | Detailed |
-| 6 | Style Focus | Brief |
-| 7 | Style Focus | Detailed |
-
----
-
-## Dataset
-
-### Microsoft CodeReviewer Dataset
-
-- **150,000** real PR review pairs from open-source projects
-- Each sample: `(code_before, code_after, reviewer_comment)`
-- Multi-language: Python, Java, JavaScript, C++, Go
-
-### Preference Data Construction
-
-We construct synthetic preference pairs by:
-1. **Generating multiple feedbacks** for the same code using different actions
-2. **Scoring with heuristics** (BLEU against ground truth, code diff quality)
-3. **Creating pairs** (preferred_feedback, rejected_feedback)
-4. **Training reward model** with Bradley-Terry objective:
-
-```
-L = -E[log σ(r_φ(preferred) - r_φ(rejected))]
-```
-
----
-
-## Installation
-
-```bash
-# Clone repository
-git clone https://github.com/yourusername/rl-code-reviewer.git
-cd rl-code-reviewer
-
-# Create virtual environment
-python -m venv venv
-source venv/bin/activate  # On Windows: venv\Scripts\activate
-
-# Install dependencies
-pip install -r requirements.txt
-
-# Download CodeBERT (auto-downloaded on first run)
-# Download Mistral 7B (requires HuggingFace token)
-huggingface-cli login
-```
-
----
-
-## Usage
-
-### 1. Data Preparation
-
-```bash
-# Download and preprocess CodeReviewer dataset
-python -m data.preprocess \
-    --output_dir data/processed \
-    --max_length 512
-
-# Build preference pairs for reward model training
-python -m data.build_preference_data \
-    --input data/processed \
-    --output data/preference_pairs \
-    --n_pairs 50000
-```
-
-### 2. Train Reward Model
-
-```bash
-python -m agent.train_reward \
-    --data_path data/preference_pairs \
-    --epochs 3 \
-    --batch_size 16 \
-    --lr 2e-5 \
-    --output_dir models/reward_model
-```
-
-### 3. Train RL Policy
-
-```bash
-python -m agent.train \
-    --reward_model models/reward_model \
-    --llm_model mistralai/Mistral-7B-Instruct-v0.2 \
-    --episodes 10000 \
-    --steps_per_episode 32 \
-    --batch_size 64 \
-    --lr_policy 3e-4 \
-    --lr_value 1e-3 \
-    --gamma 0.99 \
-    --gae_lambda 0.95 \
-    --clip_epsilon 0.2 \
-    --entropy_coef 0.01 \
-    --output_dir models/rl_policy
-```
-
-### 4. Inference
-
-```python
-from agent.train import load_policy
-from llm.generator import FeedbackGenerator
-
-# Load trained policy
-policy = load_policy("models/rl_policy/best.pt")
-generator = FeedbackGenerator("mistralai/Mistral-7B-Instruct-v0.2")
-
-# Get adaptive feedback
-code = """def factorial(n):
-    if n == 0:
-        return 1
-    return n * factorial(n)"""
-
-action = policy.select_action(code, context={})
-feedback = generator.generate(code, action)
-
-print(f"Selected action: {action}")
-print(f"Feedback: {feedback}")
-```
-
-### 5. Serve with Docker
-
-```bash
-# Build Docker image
-cd serving
-docker build -t rl-code-reviewer:latest .
-
-# Run container
-docker run -p 8000:8000 \
-    -e MODEL_PATH=/models/rl_policy \
-    -v $(pwd)/../models:/models \
-    rl-code-reviewer:latest
-
-# Test API
-curl -X POST http://localhost:8000/review \
-  -H "Content-Type: application/json" \
-  -d '{
-    "code": "def hello(): pass",
-    "language": "python",
-    "context": {"pr_description": "Add greeting function"}
-  }'
-```
-
----
-
-## Training Configuration
-
-Key hyperparameters (tuned on validation set):
-
-| Parameter | Value | Description |
-|-----------|-------|-------------|
-| `lr_policy` | 3e-4 | Learning rate for policy network |
-| `lr_value` | 1e-3 | Learning rate for value network |
-| `gamma` | 0.99 | Discount factor |
-| `gae_lambda` | 0.95 | GAE lambda for advantage estimation |
-| `clip_epsilon` | 0.2 | PPO clipping parameter |
-| `entropy_coef` | 0.01 | Entropy bonus coefficient |
-| `value_coef` | 0.5 | Value loss coefficient |
-| `max_grad_norm` | 0.5 | Gradient clipping |
-
----
-
-## Project Structure
-
-```
-rl-code-reviewer/
-├── env/                    # Gymnasium environment
-│   ├── code_review_env.py  # Main environment class
-│   └── reward_model.py     # Preference-based reward model
-├── agent/                  # RL training
-│   ├── ppo.py              # PPO algorithm implementation
-│   ├── policy_net.py       # Policy/value networks
-│   └── train.py            # Training script
-├── llm/                    # LLM interface
-│   ├── generator.py        # Mistral wrapper
-│   └── prompt_templates.py # Prompt templates per action
-├── data/                   # Data processing
-│   ├── build_preference_data.py
-│   └── preprocess.py
-├── serving/                # Production API
-│   ├── api.py              # FastAPI endpoints
-│   └── Dockerfile          # Container build
-├── tracking/               # Experiment tracking
-│   └── mlflow_logger.py
-├── tests/                  # Unit tests
-├── notebooks/              # Colab training notebook
-├── requirements.txt
-└── README.md
-```
-
----
-
-## Evaluation
-
-We evaluate the trained policy on:
-
-1. **Feedback Quality**: Human evaluation on 100 random code samples
-2. **Action Distribution**: Entropy and diversity of selected actions
-3. **Episode Returns**: Cumulative reward during training
-4. **Code Improvement**: BLEU score with ground truth reviews
-
-Results on test set (compared to baselines):
-
-| Method | Avg Reward ↑ | Diversity ↑ | Human Pref ↑ |
-|--------|-------------|-------------|--------------|
-| Fixed (Best template) | 0.62 | 0.0 | 23% |
-| Random | 0.58 | 1.0 | 18% |
-| RL Policy (Ours) | **0.78** | **0.71** | **59%** |
+- 43 snippets, hand-written by one person, is a demonstration corpus, not a benchmark. Real
+  variance across a larger, independently-sourced dataset would likely be lower.
+- The reward model's "preference" is a heuristic proxy (category + detail match), not human
+  judgment. It's a reasonable proxy, not ground truth.
+- No production-scale Microsoft CodeReviewer training happened. The loader for it
+  (`data/preprocess.py::load_codereviewer_dataset`) still works if you point it at a real
+  HuggingFace dataset id — it just isn't what produced the numbers below.
 
 ---
 
 ## Results
 
-### Training Curves
+<!-- RESULTS_TABLE -->
 
-Below are the training curves from our best run (10,000 episodes on CodeReviewer dataset):
+![PPO training reward](docs/training_reward.png)
+![Action distribution](docs/action_distribution.png)
+![Policy vs baselines](docs/policy_vs_baselines.png)
+![Reward model training](docs/reward_model_loss.png)
+![Ablation: does the policy need the bug-type hint?](docs/ablation.png)
 
-**Reward over Episodes:**
-![Training Rewards](docs/training_rewards.png)
-*Episode rewards during training with 100-episode moving average. The policy converges around episode 6,000.*
+All four charts are generated directly from the JSON artifacts in `models/` by
+`scripts/generate_charts.py` — regenerate them yourself with `./scripts/run_pipeline.sh`.
 
-**Action Distribution:**
-![Action Distribution](docs/action_distribution.png)
-*Final action distribution showing the policy learns to use security-focused actions more frequently for this dataset.*
+---
 
-**Policy Loss:**
-![Policy Loss](docs/policy_loss.png)
-*Policy loss decreases steadily during training, indicating stable learning.*
+## Try it
 
-### Key Findings
+**[rl-code-reviewer.vercel.app](https://rl-code-reviewer.vercel.app)** — paste code, see the
+policy's full probability distribution over all 8 strategies (not just its top pick), the
+context it inferred from your code, and the generated review.
 
-1. **Adaptive Selection**: The policy learns to select "security_detailed" for code containing security keywords, "performance_brief" for simple optimizations, etc.
+---
 
-2. **Convergence**: Training stabilizes around 6,000 episodes with a final mean reward of 0.78.
+## Architecture
 
-3. **Generalization**: Policy trained on Python transfers reasonably to JavaScript (0.71 → 0.65 reward).
+| Component | What it is | Where |
+|-----------|-----------|-------|
+| State encoder | CodeBERT (`microsoft/codebert-base`), 768-dim, + 16-dim bug-context vector | `env/code_review_env.py` |
+| Policy network | MLP (784 → 256 → 128 → 8 logits + value head), PPO | `agent/policy_net.py`, `agent/ppo.py` |
+| Reward model | CodeBERT + MiniLM embeddings → MLP → [0,1], Bradley-Terry trained | `env/reward_model.py` |
+| LLM generator | Groq-hosted `llama-4-scout-17b-16e-instruct` (was: local 4-bit Mistral 7B, GPU-only — swapped so this could actually be deployed) | `llm/generator.py` |
+| Serving | FastAPI, builds the exact training-time state format, exposes the full action distribution | `serving/api.py` |
+| Demo | Static HTML/CSS/JS, deployed to Vercel | `web/` |
 
-### Reproducing Results
+---
+
+## Running it yourself
 
 ```bash
-# Quick test (mock mode, no GPU)
-python run.py train --mock
+git clone https://github.com/kushaldave002/rl-code-reviewer.git
+cd rl-code-reviewer
+python -m venv .venv && source .venv/bin/activate  # Windows: .venv\Scripts\activate
+pip install -r requirements.txt
+```
 
-# Full training (requires GPU)
-python run.py train --config config.json
+Set `GROQ_API_KEY` (free at [console.groq.com](https://console.groq.com)) in a `.env` file or
+your shell environment. Then reproduce the full pipeline end to end, on CPU, no GPU required:
 
-# Evaluation
-python run.py evaluate --model models/final_model.pt --episodes 100
+```bash
+./scripts/run_pipeline.sh
+```
+
+Or step through it manually — see [CONTRIBUTING.md](CONTRIBUTING.md) for what each stage does.
+
+Run tests:
+
+```bash
+pytest tests/ -v
+```
+
+Run the API locally:
+
+```bash
+USE_MOCK_GENERATOR=false GROQ_API_KEY=... uvicorn serving.api:app --reload
 ```
 
 ---
 
-## Citing This Work
+## Deployment
 
-If you use this code in your research, please cite:
+- **Frontend** (`web/`): static site on Vercel.
+- **Backend** (`serving/`): Docker container on Render — CPU-only image (`serving/Dockerfile`
+  installs the CPU torch wheel, not the ~2GB CUDA default), loads the trained policy checkpoint
+  and CodeBERT encoder at startup, calls Groq for generation.
+
+---
+
+## Citing this work
 
 ```bibtex
 @software{rl_code_reviewer,
-  title={RL Code Reviewer: Adaptive LLM Feedback via Reinforcement Learning},
+  title={RL Code Reviewer: A PPO Policy for Adaptive Code Review Strategy Selection},
   author={Kushal Dave},
-  year={2025},
-  url={https://github.com/yourusername/rl-code-reviewer},
-  note={A reinforcement learning approach to adaptive code review using PPO and frozen LLMs}
+  year={2026},
+  url={https://github.com/kushaldave002/rl-code-reviewer}
 }
 ```
 
-### Related Papers
+### Related work
 
-This project builds on:
 - **PPO**: [Proximal Policy Optimization Algorithms](https://arxiv.org/abs/1707.06347) (Schulman et al., 2017)
 - **CodeBERT**: [CodeBERT: A Pre-Trained Model for Programming and Natural Languages](https://arxiv.org/abs/2002.08155) (Feng et al., 2020)
 - **RLHF**: [Training language models to follow instructions with human feedback](https://arxiv.org/abs/2203.02155) (Ouyang et al., 2022)
@@ -358,29 +191,9 @@ This project builds on:
 
 ## License
 
-MIT License - See LICENSE file for details.
+MIT License — see [LICENSE](LICENSE).
 
 ## Contributing
 
-Contributions welcome! Please see [CONTRIBUTING.md](CONTRIBUTING.md) for:
-- How the reward signal works
-- How to add a new action type
-- How to swap in a different LLM
-- Development setup and code style guidelines
-
-Quick start:
-```bash
-# Run tests
-python run.py test
-
-# Quick training with mocks
-python run.py train --mock
-```
-
----
-
-## Acknowledgments
-
-- Microsoft CodeReviewer dataset
-- HuggingFace Transformers
-- Mistral AI for the base model
+See [CONTRIBUTING.md](CONTRIBUTING.md) for how the reward signal works, how to add a new
+action type, and how to swap in a different LLM.

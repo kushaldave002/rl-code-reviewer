@@ -232,12 +232,20 @@ def save_preference_pairs(pairs: List[dict], filepath: str) -> None:
 
 
 if __name__ == "__main__":
+    # NOTE: this demo path uses MockGenerator, which returns fixed
+    # placeholder strings per action rather than real generated text -- it's
+    # only useful for exercising build_preference_pairs()'s plumbing, not
+    # for producing training data. The pipeline actually used to build this
+    # repo's shipped preference_pairs.json is
+    # data/generate_feedback_cache.py -> data/build_preference_pairs_from_cache.py,
+    # which score real Groq-generated feedback instead.
+    import os
     import sys
-    sys.path.insert(0, "/home/ubuntu/RL/rl-code-reviewer")
+    sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
     from llm.generator import MockGenerator
 
-    print("Building 100 sample preference pairs using MockGenerator...")
+    print("Building 100 sample preference pairs using MockGenerator (demo only, see note above)...")
 
     # Try to load dataset, fallback to synthetic data
     data = []
@@ -270,8 +278,8 @@ if __name__ == "__main__":
     # Build preference pairs
     pairs = build_preference_pairs(data, generator, n_pairs=100)
 
-    # Save to file
-    output_path = "/home/ubuntu/RL/rl-code-reviewer/data/preference_pairs.json"
+    # Save to file (separate name so this never clobbers the real dataset)
+    output_path = os.path.join(os.path.dirname(__file__), "preference_pairs_mock_demo.json")
     save_preference_pairs(pairs, output_path)
 
     print(f"Saved {len(pairs)} preference pairs to {output_path}")

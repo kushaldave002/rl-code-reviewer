@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RL Code Reviewer — a policy that decides how to review, not just what to say</title>
+<meta name="description" content="A PPO policy trained to pick a code-review strategy, with the decision shown, not hidden.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>&#9878;</text></svg>">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600&family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+<header class="topbar">
+  <div class="wrap topbar-inner">
+    <span class="brand">RL Code&nbsp;Reviewer</span>
+    <a class="ghlink" href="https://github.com/kushaldave002/rl-code-reviewer" target="_blank" rel="noopener">Source →</a>
+  </div>
+</header>
+
+<main>
+  <section class="hero wrap">
+    <p class="eyebrow">a policy trained with PPO, not a prompt</p>
+    <h1>It doesn't just review your code —<br><em>it decides how.</em></h1>
+    <p class="lede">
+      Most review tools run one fixed prompt on everything. This one reads your code with
+      CodeBERT, picks a strategy from 8 review styles using a trained policy, and only then
+      calls the LLM. Paste code below and watch it decide.
+    </p>
+  </section>
+
+  <section class="console wrap" id="console">
+    <div class="console-panel input-panel">
+      <div class="panel-label">01 — your code</div>
+      <textarea id="code-input" spellcheck="false" placeholder="def eval_expr(user_input):&#10;    return eval(user_input)"></textarea>
+      <div class="console-controls">
+        <select id="language-select">
+          <option value="python">Python</option>
+          <option value="javascript">JavaScript</option>
+          <option value="java">Java</option>
+          <option value="other">Other</option>
+        </select>
+        <button id="run-btn">Run review</button>
+      </div>
+      <div id="error-box" class="error-box" hidden></div>
+    </div>
+
+    <div class="console-panel decision-panel" id="decision-panel" hidden>
+      <div class="panel-label">02 — the policy's decision</div>
+      <div id="decision-bars" class="decision-bars"></div>
+      <div class="decision-meta">
+        <span id="chosen-action" class="chosen-tag"></span>
+        <span id="latency" class="latency"></span>
+      </div>
+    </div>
+
+    <div class="console-panel context-panel" id="context-panel" hidden>
+      <div class="panel-label">03 — what it inferred from your code</div>
+      <div id="context-grid" class="context-grid"></div>
+    </div>
+
+    <div class="console-panel feedback-panel" id="feedback-panel" hidden>
+      <div class="panel-label">04 — the generated review</div>
+      <pre id="feedback-text" class="feedback-text"></pre>
+    </div>
+
+    <div class="loading-state" id="loading-state" hidden>
+      <div class="spinner"></div>
+      <span>encoding → policy → generating…</span>
+    </div>
+  </section>
+
+  <section class="how wrap">
+    <h2>How a decision actually gets made</h2>
+    <ol class="pipeline">
+      <li><span class="step-num">1</span><div><strong>Encode.</strong> Your code passes through CodeBERT into a 768-dim embedding.</div></li>
+      <li><span class="step-num">2</span><div><strong>Decide.</strong> A PPO policy (trained on real Groq-generated feedback, not templates) scores all 8 review strategies and picks one.</div></li>
+      <li><span class="step-num">3</span><div><strong>Generate.</strong> The chosen strategy becomes a prompt; an LLM writes the actual review.</div></li>
+    </ol>
+  </section>
+
+  <section class="honest wrap" id="results">
+    <h2>The honest numbers</h2>
+    <p class="honest-copy">
+      This is a small, real experiment — 43 hand-written code snippets, not the 150k-sample
+      corpus a production system would use. Results below come from an actual training run,
+      checked into the repo alongside the script that produced them.
+    </p>
+    <div id="results-grid" class="results-grid">
+      <div class="result-card"><span class="result-label">loading real results…</span></div>
+    </div>
+  </section>
+</main>
+
+<footer class="wrap">
+  <p>Built by Kushal Dave. RL policy (PPO) + CodeBERT state encoder + Groq-hosted LLM. <a href="https://github.com/kushaldave002/rl-code-reviewer" target="_blank" rel="noopener">Code &amp; training pipeline on GitHub</a>.</p>
+</footer>
+
+<script src="config.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
