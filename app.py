@@ -10,10 +10,16 @@ and lets demo.launch() own the server. Models are loaded directly via
 api.load_models() rather than through api.app's own lifespan, since Gradio's
 ASGI lifespan already runs before the mount exists -- Starlette never
 forwards lifespan events to a sub-app mounted afterward.
+
+SSR is disabled: Gradio's SSR mode puts a Node proxy in front of the Python
+server and only forwards Gradio's own known routes through it, so our
+mounted /api/* never reached the Python process behind it.
 The frontend (web/config.js) points at <space-url>/api/review accordingly.
 """
 
 import os
+
+os.environ.setdefault("GRADIO_SSR_MODE", "False")
 
 import gradio as gr
 import numpy as np
@@ -75,6 +81,11 @@ if __name__ == "__main__":
     # @spaces.GPU function) -- so the app must exist before it can be
     # mounted onto. prevent_thread_lock lets launch() return once the real
     # server is up, instead of blocking here.
-    demo.launch(server_name="0.0.0.0", server_port=int(os.getenv("PORT", 7860)), prevent_thread_lock=True)
+    demo.launch(
+        server_name="0.0.0.0",
+        server_port=int(os.getenv("PORT", 7860)),
+        prevent_thread_lock=True,
+        ssr_mode=False,
+    )
     demo.app.mount("/api", api.app)
     demo.block_thread()
