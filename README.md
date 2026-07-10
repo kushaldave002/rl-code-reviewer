@@ -1,3 +1,14 @@
+---
+title: RL Code Reviewer API
+emoji: 🔍
+colorFrom: blue
+colorTo: purple
+sdk: gradio
+app_file: app.py
+pinned: false
+license: mit
+---
+
 # RL Code Reviewer
 
 [![Python 3.11+](https://img.shields.io/badge/python-3.11+-blue.svg)](https://www.python.org/downloads/)
