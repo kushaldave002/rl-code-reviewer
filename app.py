@@ -1,5 +1,6 @@
 """
-Entrypoint for the Hugging Face Space (Gradio SDK, free CPU tier).
+Entrypoint for the Hugging Face Space (Gradio SDK, ZeroGPU hardware --
+free CPU-basic Spaces are no longer offered to new accounts).
 
 Mounts a small Gradio UI onto the existing FastAPI app (serving/api.py) so the
 `/health`, `/actions`, `/review` routes the frontend (web/) already calls keep
@@ -10,6 +11,7 @@ import os
 
 import gradio as gr
 import numpy as np
+import spaces
 
 import serving.api as api
 from env.code_review_env import encode_bug_context
@@ -18,6 +20,10 @@ from env.context_features import infer_context_features
 ACTION_NAMES = api.ACTION_NAMES
 
 
+# ZeroGPU refuses to start a Space with no @spaces.GPU function at all. The
+# model itself runs on CPU (device="cpu" in PPOAgent, no CUDA needed) -- this
+# decorator only satisfies that startup check.
+@spaces.GPU
 def run_review(code: str, language: str):
     if api.agent is None or api.generator is None or api.encoder is None:
         return "Models still loading -- try again in a few seconds.", {}
