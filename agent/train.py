@@ -574,9 +574,17 @@ def main():
         type=str,
         default=None,
         help="Path to a trained reward model checkpoint (models/reward_model.pt from "
-             "agent/train_reward.py). Required for a real (non-random-weight) reward "
-             "signal; also needed to keep ablation runs comparable -- pass the same "
-             "path to both so they score against the identical reward model.",
+             "agent/train_reward.py). Only used with --reward-mode learned; also needed "
+             "to keep ablation runs comparable -- pass the same path to both.",
+    )
+    parser.add_argument(
+        "--reward-mode",
+        type=str,
+        choices=["category_match", "learned"],
+        default=None,
+        help="'category_match' (default, shipped): 1.0 if the chosen action's category "
+             "matches the snippet's true issue, else 0.0. 'learned': the Bradley-Terry "
+             "reward model -- see CONTRIBUTING.md for why this didn't ship.",
     )
 
     args = parser.parse_args()
@@ -607,6 +615,8 @@ def main():
         config.model_save_dir = args.model_save_dir
     if args.reward_model_path is not None:
         config.reward_model_path = args.reward_model_path
+    if args.reward_mode is not None:
+        config.reward_mode = args.reward_mode
 
     # Print config summary
     print("\nTraining Configuration:")

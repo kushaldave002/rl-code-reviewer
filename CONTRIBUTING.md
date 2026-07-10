@@ -15,47 +15,41 @@ Thank you for your interest in contributing! This guide explains how the system 
 
 ## How the Reward Signal Works
 
-The reward signal is the key feedback mechanism that trains the RL agent. Understanding it is essential for modifying or extending the system.
+The shipped policy trains against `agent/train.py::make_category_match_reward_fn` — a plain
+function, not a learned model:
 
-### Architecture
-
-```
-Code + Action (feedback type) → FeedbackGenerator → RewardModel → Scalar Reward
-```
-
-### Components
-
-1. **FeedbackGenerator** (`llm/generator.py`)
-   - Takes code and an action (0-7)
-   - Uses prompt templates to generate review text
-   - Returns a string feedback
-
-2. **RewardModel** (`env/reward_model.py`)
-   - Encodes code using CodeBERT (768-dim)
-   - Encodes feedback using MiniLM (384-dim)
-   - Neural network outputs scalar in [0, 1]
-   - Trained on human preference pairs
-
-3. **Reward Calculation** (in `env/code_review_env.py`)
-   ```python
-   reward = reward_model.score(code, generated_feedback)
-   ```
-
-### Preference Learning
-
-The reward model is trained with Bradley-Terry loss:
-
-```
-Loss = -E[log σ(r(preferred) - r(rejected))]
+```python
+reward = 1.0 if ACTION_TO_CATEGORY[action] == snippet_bug_type else 0.0
 ```
 
-Where:
-- `r(code, feedback)` is the reward model output
-- `preferred` is the better feedback (human-labeled)
-- `rejected` is the worse feedback
-- `σ` is the sigmoid function
+That's it. It got there via a learned Bradley-Terry reward model that turned out not to work
+for this dataset size — the full story, including two real bugs found along the way, is in the
+README's [Scope & honesty](README.md#scope--honesty) section. The short version: the learned
+reward model's oracle-vs-best-fixed-action gap asymptoted at ~0.02, inside the reward's own
+noise band, so PPO had nothing worth exploiting and mode-collapsed. Category-match has real
+headroom (oracle 1.0 vs. a ~0.3-0.5 fixed baseline) and trains a genuinely adaptive policy.
 
-### Training Data Format
+The learned-reward path is still in the codebase and still runnable
+(`--reward-mode learned` on `agent/train.py`, or `python -m agent.train_reward`) if you want to
+pick it back up with more data or a different architecture — see below for where the bugs were
+and what to check before trusting a new attempt.
+
+### If you want to try the learned reward model again
+
+1. **`env/reward_model.py::RewardModel` / `RewardModelNet`** — CodeBERT (768-dim) + MiniLM
+   (384-dim) → MLP → a *raw scalar* (no sigmoid on the individual score; that was bug #2, see
+   README). Bradley-Terry loss on top: `-log(σ(score_a - score_b))`.
+2. **Before training on new preference pairs, run `scripts/diagnose_reward_model.py`** against
+   the trained checkpoint. It checks two things a low loss number alone won't tell you: does the
+   reward model's argmax action actually vary by snippet category (not stuck on one action), and
+   is there a real gap between its oracle (best action per snippet) and its single best fixed
+   action. If that gap is near zero, no amount of PPO tuning will produce an adaptive policy —
+   fix the reward data or model first (this is bug #3 from the README).
+3. **Preference pair construction matters more than it looks.** Hold every dimension you're not
+   trying to teach constant across a pair. The original bug here was pairing
+   *(correct-category, detailed)* against *(wrong-category, brief)* — two things varying at
+   once let the model learn the easier one (text length) and ignore the one that mattered
+   (category). See `data/build_preference_pairs_from_cache.py`.
 
 Preference pairs are JSON objects:
 
@@ -67,13 +61,6 @@ Preference pairs are JSON objects:
   "preferred": "a"
 }
 ```
-
-### Tips for Reward Engineering
-
-- **Higher is better**: Rewards should correlate with code improvement
-- **Normalization**: Keep rewards in [0, 1] for stability
-- **Sparse rewards**: The current system uses dense rewards (one per action)
-- **Reward hacking**: Watch for the agent exploiting the reward function
 
 ---
 
