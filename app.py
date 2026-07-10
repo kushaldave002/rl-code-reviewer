@@ -2,9 +2,15 @@
 Entrypoint for the Hugging Face Space (Gradio SDK, ZeroGPU hardware --
 free CPU-basic Spaces are no longer offered to new accounts).
 
-Mounts a small Gradio UI onto the existing FastAPI app (serving/api.py) so the
-`/health`, `/actions`, `/review` routes the frontend (web/) already calls keep
-working unchanged, while the Space also gets a visual demo at "/".
+ZeroGPU's startup check only registers a Space's @spaces.GPU function when
+Gradio's own demo.launch() runs the server -- a manually-run uvicorn server
+never triggers that registration. So this mounts the existing FastAPI app
+(serving/api.py) onto Gradio's app at /api instead of the other way around,
+and lets demo.launch() own the server. Models are loaded directly via
+api.load_models() rather than through api.app's own lifespan, since Gradio's
+ASGI lifespan already runs before the mount exists -- Starlette never
+forwards lifespan events to a sub-app mounted afterward.
+The frontend (web/config.js) points at <space-url>/api/review accordingly.
 """
 
 import os
@@ -62,12 +68,13 @@ demo = gr.Interface(
     description="A PPO policy picks a review strategy (which of 8 prompts to use) based on the code, then an LLM generates feedback with it.",
 )
 
-# Custom FastAPI routes (/health, /actions, /review) are registered on
-# api.app before this mount, so they still take priority over Gradio's own
-# routes at the same paths.
-app = gr.mount_gradio_app(api.app, demo, path="/")
-
 if __name__ == "__main__":
-    import uvicorn
-
-    uvicorn.run(app, host="0.0.0.0", port=int(os.getenv("PORT", 7860)))
+    api.load_models()
+    # demo.launch() rebuilds demo.app internally (needed so ZeroGPU's
+    # registration, which hooks launch() itself, actually sees the
+    # @spaces.GPU function) -- so the app must exist before it can be
+    # mounted onto. prevent_thread_lock lets launch() return once the real
+    # server is up, instead of blocking here.
+    demo.launch(server_name="0.0.0.0", server_port=int(os.getenv("PORT", 7860)), prevent_thread_lock=True)
+    demo.app.mount("/api", api.app)
+    demo.block_thread()

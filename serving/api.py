@@ -84,8 +84,12 @@ def check_rate_limit(client_ip: str) -> bool:
     return True
 
 
-@asynccontextmanager
-async def lifespan(app: FastAPI):
+def load_models():
+    """Populate the agent/generator/encoder globals. Called from the FastAPI
+    lifespan for standalone (Docker/Cloud Run) deployment, and directly from
+    app.py for the HF Space, which mounts this app onto Gradio's after
+    Gradio's own ASGI lifespan has already fired -- too late for Starlette's
+    normal lifespan-forwarding-to-mounted-apps to reach it."""
     global agent, generator, encoder, mask_bug_type
 
     print("=" * 60)
@@ -126,12 +130,20 @@ async def lifespan(app: FastAPI):
     print("API ready")
     print("=" * 60)
 
-    yield
 
+def unload_models():
+    global agent, generator, encoder
     agent = None
     generator = None
     encoder = None
     rate_limit_store.clear()
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    load_models()
+    yield
+    unload_models()
 
 
 app = FastAPI(
